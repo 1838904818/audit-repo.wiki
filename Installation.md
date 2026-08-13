@@ -1,0 +1,103 @@
+# Installation
+
+## Requirements
+
+- Codex or ChatGPT desktop for Skill use.
+- Python 3.10 or newer for the standalone tools.
+- Git only if you choose the clone-based installation method.
+
+The Python tools use only the standard library.
+
+## Option 1: ask the built-in installer
+
+In Codex, ask:
+
+```text
+Use $skill-installer to install https://github.com/1838904818/audit-repo.
+```
+
+This is the simplest installation path.
+
+## Option 2: clone into the user Skill directory
+
+macOS or Linux:
+
+```bash
+mkdir -p "$HOME/.agents/skills"
+git clone https://github.com/1838904818/audit-repo.git "$HOME/.agents/skills/audit-repo"
+```
+
+Windows PowerShell:
+
+```powershell
+$skillRoot = Join-Path $HOME ".agents\skills"
+New-Item -ItemType Directory -Force -Path $skillRoot | Out-Null
+git clone https://github.com/1838904818/audit-repo.git (Join-Path $skillRoot "audit-repo")
+```
+
+To upgrade a clone-based installation later:
+
+```bash
+git -C "$HOME/.agents/skills/audit-repo" pull --ff-only
+```
+
+## Option 3: install a checksummed release archive
+
+Download both `audit-repo-vX.Y.Z.zip` and `audit-repo-vX.Y.Z.zip.sha256` from [Releases](https://github.com/1838904818/audit-repo/releases). Verify before extracting.
+
+macOS or Linux:
+
+```bash
+sha256sum --check audit-repo-v1.1.0.zip.sha256
+mkdir -p "$HOME/.agents/skills"
+unzip audit-repo-v1.1.0.zip -d "$HOME/.agents/skills"
+```
+
+Windows PowerShell:
+
+```powershell
+$archive = "audit-repo-v1.1.0.zip"
+$checksum = "audit-repo-v1.1.0.zip.sha256"
+$expected = ((Get-Content $checksum -Raw).Trim() -split "\s+")[0]
+$actual = (Get-FileHash $archive -Algorithm SHA256).Hash
+if ($actual.ToLowerInvariant() -ne $expected.ToLowerInvariant()) {
+    throw "SHA-256 checksum mismatch"
+}
+$skillRoot = Join-Path $HOME ".agents\skills"
+New-Item -ItemType Directory -Force -Path $skillRoot | Out-Null
+Expand-Archive $archive -DestinationPath $skillRoot
+```
+
+For an upgrade, extract into a temporary directory first, verify that it contains one top-level `audit-repo` directory, and replace the existing installation only after preserving any local changes.
+
+## Invoke the Skill
+
+Codex CLI or IDE extension:
+
+```text
+Use $audit-repo to audit this repository and prioritize the most important fixes.
+```
+
+You can also open `/skills` and select it. In ChatGPT desktop, type `@` and choose **Audit Repo**.
+
+Codex may invoke the Skill automatically for repository health, release readiness, maintainability, security posture, technical debt, and audit comparison requests.
+
+## Verify an installation
+
+Check that these runtime files exist under `$HOME/.agents/skills/audit-repo`:
+
+```text
+SKILL.md
+agents/openai.yaml
+scripts/collect_repo_signals.py
+scripts/compare_repo_signals.py
+references/rubric.md
+```
+
+Then run:
+
+```bash
+python "$HOME/.agents/skills/audit-repo/scripts/collect_repo_signals.py" --help
+```
+
+Codex detects installed Skill changes automatically. If the Skill is still missing from the picker, restart Codex and confirm that `SKILL.md` is directly inside the `audit-repo` directory rather than nested one level deeper.
