@@ -2,7 +2,7 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.1.0](https://github.com/1838904818/audit-repo/releases/tag/v1.1.0)**
+Current stable release: **[v1.2.0](https://github.com/1838904818/audit-repo/releases/tag/v1.2.0)**
 
 ## Start here
 
@@ -29,6 +29,13 @@ Current stable release: **[v1.1.0](https://github.com/1838904818/audit-repo/rele
 - Requires evidence and context before turning inventory signals into findings.
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
+
+## What's new in v1.2.0
+
+- JSON snapshots record the configured file limit and preserve the complete large-file inventory.
+- Comparisons detect configuration mismatches and safely handle legacy top-20 snapshots.
+- More credential, key-store, GitHub CLI, Cargo, cloud CLI, and Terraform paths are recognized without reading their contents.
+- Release archives are cross-platform reproducible and exercised after extraction before publication.
 
 ## Trust model
 

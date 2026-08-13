@@ -44,7 +44,7 @@ Default directory exclusions are `.git`, `.hg`, `.svn`, `.cache`, `.idea`, `.nex
 
 `--exclude-dir` is a case-insensitive directory-name match, not a glob or relative path. For example, `--exclude-dir generated` skips every directory named `generated` below the scan root.
 
-Reporting uses bounded heuristics: language totals are file counts rather than lines of code; work markers are counted only in non-test, non-sensitive files with known text suffixes and size at most 1,000,000 bytes; large-file output contains at most the 20 largest matches; and example lists may be capped. Treat absence from a capped list as uncertainty, not proof of absence.
+Reporting uses bounded heuristics: language totals are file counts rather than lines of code; work markers are counted only in non-test, non-sensitive files with known text suffixes and size at most 1,000,000 bytes; Markdown large-file output contains at most the 20 largest matches while JSON retains the complete scanned inventory; and example lists may be capped. Treat absence from a capped human-readable list as uncertainty, not proof of absence.
 
 Collector exit codes:
 
@@ -90,5 +90,6 @@ The version must resemble `v1.2.3` or `1.2.3`. GitHub Releases run the full Wind
 - Collection is read-only except for a path explicitly supplied with `--output`.
 - Comparison reads only the two supplied JSON files and optionally writes `--output`.
 - Sensitive-looking file contents are skipped entirely.
+- Sensitive-path detection covers common environment files, credentials, private keys, key stores, cloud and developer CLI credential locations, and Terraform state; these are inventory signals rather than automatic vulnerabilities.
 - Ordinary UTF-8-compatible text files up to 1 MB may be read for comment-style work markers.
 - Project dependencies are not installed and project commands are not run by the standalone collector.

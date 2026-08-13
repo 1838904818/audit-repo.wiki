@@ -25,7 +25,7 @@ Store snapshots outside the target repository when possible so the snapshot itse
 ## What changes are compared
 
 - Manifests, lockfiles, primary documentation, license, CI, CI action references, dependency update configuration, CODEOWNERS, containers, environment examples, and configured tools.
-- Files scanned, test-file count, and total comment-style work markers.
+- Files scanned, configured scan file limit, test-file count, and total comment-style work markers.
 - Sensitive-looking filenames and whether their Git tracking state changed.
 - Large files added, removed, or resized.
 
@@ -59,12 +59,13 @@ The report is written even when the command returns `1`. Reserve this gate for w
 The report sets `summary.comparable` to `false` when:
 
 - `--exclude-dir` values differ between snapshots.
+- Recorded scan file limits differ, or only one snapshot records the limit.
 - Large-file thresholds differ.
 - Either collection hit its file limit.
 
 Use a higher `--max-files` value when a report says a scan was truncated. Keep exclusion names and the large-file threshold in a shared script or CI configuration to prevent accidental drift.
 
-The comparer does not reject different root paths or record the configured `--max-files` value when neither scan truncates. You must ensure both snapshots represent the same intended scope and used the same limit. Because snapshots retain only the 20 largest threshold matches, threshold crossings or top-20 ranking changes can appear as additions or removals.
+The comparer does not reject different root paths, so you must ensure both snapshots represent the same intended scope. New v1.2.0 snapshots retain the complete large-file inventory and mark it complete. When an older snapshot has exactly 20 large-file entries and no completeness marker, the comparer suppresses uncertain additions and removals and reports a limitation. It also suppresses large-file additions and removals when either scan was truncated.
 
 ## Snapshot compatibility
 
