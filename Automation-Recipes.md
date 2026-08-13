@@ -6,16 +6,21 @@ These recipes assume a verified, version-pinned `audit-repo` checkout is availab
 
 ```bash
 AUDIT_REPO="$HOME/.agents/skills/audit-repo"
+AUDIT_REPORT="$RUNNER_TEMP/repository-audit.md"
 python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
+  --scan-mode tracked \
+  --scope-id whole-repository \
   --format markdown \
-  --output repository-audit.md
+  --output "$AUDIT_REPORT"
 ```
 
 The Markdown file is suitable for a build artifact, issue attachment, or GitHub Actions job summary:
 
 ```bash
-cat repository-audit.md >> "$GITHUB_STEP_SUMMARY"
+cat "$AUDIT_REPORT" >> "$GITHUB_STEP_SUMMARY"
 ```
+
+Using `$RUNNER_TEMP` keeps generated reports outside the checkout. This avoids changing filesystem counts or making Git worktree metadata dirty.
 
 ## Keep collection settings stable
 
@@ -23,15 +28,17 @@ Put the full command in a repository script instead of repeating options manuall
 
 ```bash
 python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
+  --scan-mode tracked \
+  --scope-id whole-repository \
   --format json \
   --max-files 100000 \
   --exclude-dir generated \
   --exclude-dir test-fixtures \
   --large-file-mib 10 \
-  --output current-audit.json
+  --output "$RUNNER_TEMP/current-audit.json"
 ```
 
-Stable settings make snapshots directly comparable.
+Stable settings make snapshots directly comparable. `tracked` omits all untracked files but still includes an ignored file that was explicitly force-added to Git. Use `filesystem` instead when accidental ignored or untracked files are part of the coverage goal.
 
 ## Review regressions in CI
 
@@ -39,33 +46,48 @@ Keep an approved baseline outside generated/build directories, collect the curre
 
 ```bash
 python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
+  --scan-mode tracked \
+  --scope-id whole-repository \
+  --exclude-path ".audit/*" \
   --format json \
-  --output current-audit.json
+  --output "$RUNNER_TEMP/current-audit.json"
 
 python "$AUDIT_REPO/scripts/compare_repo_signals.py" \
-  approved-audit.json current-audit.json \
+  .audit/approved-audit.json "$RUNNER_TEMP/current-audit.json" \
   --format markdown \
-  --output audit-comparison.md \
+  --output "$RUNNER_TEMP/audit-comparison.md" \
+  --require-comparable \
   --fail-on-attention
 ```
 
-Exit code `1` means attention is required; exit code `2` means the comparison could not be trusted. Treat these outcomes differently in automation logs.
+Create the approved baseline with the same `.audit/*` exclusion before committing it under `.audit/`; this keeps the baseline from becoming part of its own scan. Exit code `1` means at least one requested gate failed: attention is required or the comparison is not directly comparable. Exit code `2` means the input was invalid or execution/output failed. Upload the report from `$RUNNER_TEMP` even on failure so the limitation or attention message remains available.
 
 ## Compare a release branch with main
 
-Create one snapshot from each clean checkout using identical options, then compare the JSON files from a neutral working directory. This avoids contaminating either repository with generated snapshots and makes changes such as removed CI, tests, policies, or new large files easy to review.
+Create one snapshot from each clean checkout using identical options and the same stable scope ID, write both to a neutral temporary directory, then compare them with `--require-comparable`. The scope ID confirms that different absolute checkout roots represent the same intended scope. Never use it to equate different subdirectories or sparse and full checkouts.
 
 ## Audit multiple packages in a monorepo
 
-Run the collector once at the monorepo root for shared policies and automation, then run it on selected package directories for package-level manifests and tests:
+Keep a single monorepo root and use repeatable root-relative path globs plus a distinct stable scope ID for each logical package. This avoids absolute-root ambiguity while keeping each baseline explicit:
 
 ```bash
-python "$AUDIT_REPO/scripts/collect_repo_signals.py" . --format json --output root.json
-python "$AUDIT_REPO/scripts/collect_repo_signals.py" packages/api --format json --output api.json
-python "$AUDIT_REPO/scripts/collect_repo_signals.py" packages/web --format json --output web.json
+python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
+  --scan-mode tracked \
+  --scope-id api-package \
+  --include-path "packages/api/*" \
+  --exclude-path "packages/api/generated/*" \
+  --format json \
+  --output "$RUNNER_TEMP/api.json"
+
+python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
+  --scan-mode tracked \
+  --scope-id web-package \
+  --include-path "packages/web/*" \
+  --format json \
+  --output "$RUNNER_TEMP/web.json"
 ```
 
-Do not compare snapshots from different scopes as though they represented a before/after pair.
+Globs are case-sensitive and match the full root-relative POSIX path; `*` can match `/`, and exclusions win. Compare `api-package` only with another `api-package` snapshot collected with identical patterns, and likewise for `web-package`.
 
 ## Protect sensitive output
 

@@ -4,20 +4,26 @@ Snapshots make repository hygiene changes reviewable instead of relying on memor
 
 ## Create comparable snapshots
 
-Use the same path scope and collection settings both times:
+Use the same logical path scope and collection settings both times. A stable scope ID lets equivalent CI checkouts use different absolute roots:
 
 ```bash
 python scripts/collect_repo_signals.py /path/to/repo \
+  --scan-mode tracked \
+  --scope-id whole-repository \
   --format json \
-  --output before.json
+  --output /outside/repo/before.json
 
 # Make or review repository changes.
 
 python scripts/collect_repo_signals.py /path/to/repo \
+  --scan-mode tracked \
+  --scope-id whole-repository \
   --format json \
-  --output after.json
+  --output /outside/repo/after.json
 
-python scripts/compare_repo_signals.py before.json after.json --format markdown
+python scripts/compare_repo_signals.py \
+  /outside/repo/before.json /outside/repo/after.json \
+  --format markdown
 ```
 
 Store snapshots outside the target repository when possible so the snapshot itself does not affect file counts or worktree state.
@@ -25,7 +31,8 @@ Store snapshots outside the target repository when possible so the snapshot itse
 ## What changes are compared
 
 - Manifests, lockfiles, primary documentation, license, CI, CI action references, dependency update configuration, CODEOWNERS, containers, environment examples, and configured tools.
-- Files scanned, configured scan file limit, test-file count, and total comment-style work markers.
+- Logical scan scope: scan mode, include/exclude path globs, scope ID, absolute root, excluded directory names, and configured file limit.
+- Files scanned, test-file count, and total comment-style work markers.
 - Sensitive-looking filenames and whether their Git tracking state changed.
 - Large files added, removed, or resized.
 
@@ -49,26 +56,37 @@ Attention is a review cue, not proof of a defect or vulnerability.
 python scripts/compare_repo_signals.py before.json after.json \
   --format markdown \
   --output comparison.md \
+  --require-comparable \
   --fail-on-attention
 ```
 
-The report is written even when the command returns `1`. Reserve this gate for workflows where every attention item should receive human review.
+The report is written before either gate is evaluated. `--fail-on-attention` returns `1` when attention items exist. `--require-comparable` also returns `1` when limitations mean the pair is not directly comparable; with both options, either condition fails the gate. Exit code `2` remains reserved for invalid input or execution/output errors. Use both gates in CI so a changed scope cannot silently bypass an attention gate.
 
 ## Comparability limits
 
 The report sets `summary.comparable` to `false` when:
 
+- Scan modes, include globs, exclude globs, or scope IDs differ.
+- Absolute roots differ without the same non-empty scope ID.
 - `--exclude-dir` values differ between snapshots.
 - Recorded scan file limits differ, or only one snapshot records the limit.
 - Large-file thresholds differ.
 - Either collection hit its file limit.
+- Either snapshot has non-empty `scan_incomplete_reasons`, such as a Git-enumerated file that was missing from the working tree.
+- A legacy snapshot may contain only a top-20 large-file inventory.
 
-Use a higher `--max-files` value when a report says a scan was truncated. Keep exclusion names and the large-file threshold in a shared script or CI configuration to prevent accidental drift.
+Use a higher `--max-files` value when a report says a scan was truncated. Keep the scan mode, scope ID, include/exclude patterns, excluded directory names, file limit, and large-file threshold in a shared script or CI configuration to prevent accidental drift.
 
-The comparer does not reject different root paths, so you must ensure both snapshots represent the same intended scope. New v1.2.0 snapshots retain the complete large-file inventory and mark it complete. When an older snapshot has exactly 20 large-file entries and no completeness marker, the comparer suppresses uncertain additions and removals and reports a limitation. It also suppresses large-file additions and removals when either scan was truncated.
+A shared non-empty scope ID is an explicit assertion that different absolute roots represent the same logical content. Do not reuse it across different packages or subdirectories. A truncated scan is always incomplete. Git-based modes also record an incomplete-scan reason when Git enumerates a path that is absent from the working tree, which catches missing materialized files common in sparse checkouts; this is a coverage check, not a promise to identify every sparse-checkout configuration. Do not compare an incomplete checkout with a full checkout as if coverage were equivalent.
+
+Not every limitation invalidates every signal. For example, if two scans used different positive file limits but neither was truncated, high-confidence logical changes can still be evaluated even though the settings mismatch remains visible and `summary.comparable` is false. Likewise, a large-file threshold mismatch prevents reliable additions and removals, while growth of a file present in both snapshots can still be evaluated; it does not invalidate unrelated documentation or CI changes. Scope changes and incomplete scans suppress high-confidence alerts that could be artifacts of changed coverage.
+
+Version 1.2.0 and newer snapshots retain the complete large-file inventory and mark it complete. When an older snapshot has 20 or more large-file entries and no completeness marker, the comparer suppresses uncertain additions and removals and reports a limitation. It also suppresses large-file additions and removals when either scan was truncated.
 
 ## Snapshot compatibility
 
-Current snapshots use schema version `1`. The comparer accepts a missing schema version as legacy version 1, validates security-relevant field types, and rejects unsupported versions, malformed structures, and non-finite JSON numbers with exit code `2`.
+Current snapshots still use schema version `1`. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the new scope fields are absent. It rejects generic JSON objects, unsupported versions, malformed structures, excessive count values, and non-finite JSON numbers with exit code `2`.
 
-Only JSON collector snapshots are supported; rendered Markdown reports cannot be used as comparison input. Without `--fail-on-attention`, a valid comparison returns `0` even when attention items are present.
+Comparability describes the scope information recorded in the snapshots. Effective global Git ignore configuration and collector-version changes are not fingerprinted; use the same tool version and Git configuration for repeat `git-visible` comparisons.
+
+Only JSON collector snapshots are supported; rendered Markdown reports cannot be used as comparison input. Without `--fail-on-attention`, a valid comparison returns `0` even when attention items are present. Without `--require-comparable`, limitations are reported but do not by themselves change the exit code.

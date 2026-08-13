@@ -20,7 +20,17 @@ The collector reports the output of local Git status. An untracked `--output` fi
 
 ## Why are some directories missing?
 
-Common dependency, cache, virtual environment, coverage, and build directories are skipped by default. File and directory symlinks are not followed. Extra names supplied through `--exclude-dir` are also skipped.
+Common dependency, cache, virtual environment, coverage, and build directories are skipped in every scan mode. File and directory symlinks are not followed. Extra names supplied through `--exclude-dir` and paths matched by `--exclude-path` are also skipped. An inclusion glob never overrides an exclusion.
+
+The selected scan mode also matters: `tracked` omits every untracked file, while `git-visible` omits ignored untracked files. Use `filesystem` for the broadest discovery of reachable files present on disk. Enumeration errors, paths becoming unavailable during analysis, and Git-enumerated paths missing from the worktree are recorded as incomplete-scan reasons.
+
+## Which scan mode should I use?
+
+- Use `filesystem` to discover ignored and untracked files as well as tracked files.
+- Use `git-visible` for tracked files plus non-ignored untracked files under the checkout's effective Git ignore rules.
+- Use `tracked` for stable CI baselines. It excludes all untracked files but includes an ignored file if it was explicitly force-added and is tracked by Git.
+
+Both Git-based modes require a Git working tree. Their narrower coverage should be stated when presenting audit results.
 
 ## What does “scan truncated” mean?
 
@@ -28,7 +38,15 @@ The repository contained more files than `--max-files` allowed. The collected in
 
 ## Why is a snapshot comparison not directly comparable?
 
-The two snapshots used different excluded directory names or large-file thresholds, or at least one scan was truncated. Recollect both snapshots with identical options.
+The two snapshots differ in logical scope or collection configuration, or at least one inventory may be incomplete. Common causes are different scan modes, path globs, scope IDs, roots without a shared non-empty scope ID, directory exclusions, file limits, large-file thresholds, a truncated scan, missing Git-enumerated working-tree files, or an incomplete legacy large-file list.
+
+Recollect both snapshots with identical options and complete working trees. Different CI checkout paths are acceptable only when both snapshots use the same non-empty scope ID and truly represent the same logical content. The ID is an assertion, not an override that makes different scopes equivalent.
+
+Comparability checks cover the configuration recorded in each snapshot. They cannot fingerprint global Git ignore rules or future changes to the collector's built-in exclusions, so repeat `git-visible` comparisons must also use the same effective Git configuration and should use the same tool version.
+
+## What does `--require-comparable` do?
+
+It returns exit code `1` when a valid comparison has limitations and `summary.comparable` is false. Combine it with `--fail-on-attention` in CI; either gate can then return `1`. Exit code `2` still means invalid input or an execution/output error.
 
 ## Why did `--fail-on-attention` return 1?
 
@@ -48,7 +66,7 @@ No. Generate both inputs with `collect_repo_signals.py --format json`. Markdown 
 
 ## Does it work outside a Git repository?
 
-Yes. File inventory still works. Git-specific fields report that repository metadata is unavailable, and sensitive-looking filename tracking status may be unknown.
+Yes, with the default `filesystem` mode. Git-specific fields report that repository metadata is unavailable, and sensitive-looking filename tracking status may be unknown. `git-visible` and `tracked` require a Git working tree and return exit code `2` when one is unavailable.
 
 ## How do I report a security issue?
 

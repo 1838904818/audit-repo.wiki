@@ -4,7 +4,7 @@
 
 - Codex or ChatGPT desktop for Skill use.
 - Python 3.10 or newer for the standalone tools.
-- Git only if you choose the clone-based installation method.
+- Git if you choose clone-based installation or use the `git-visible`/`tracked` scan modes.
 
 The Python tools use only the standard library.
 
@@ -48,16 +48,16 @@ Download both `audit-repo-vX.Y.Z.zip` and `audit-repo-vX.Y.Z.zip.sha256` from [R
 macOS or Linux:
 
 ```bash
-sha256sum --check audit-repo-v1.2.0.zip.sha256
+sha256sum --check audit-repo-v1.3.0.zip.sha256
 mkdir -p "$HOME/.agents/skills"
-unzip audit-repo-v1.2.0.zip -d "$HOME/.agents/skills"
+unzip audit-repo-v1.3.0.zip -d "$HOME/.agents/skills"
 ```
 
 Windows PowerShell:
 
 ```powershell
-$archive = "audit-repo-v1.2.0.zip"
-$checksum = "audit-repo-v1.2.0.zip.sha256"
+$archive = "audit-repo-v1.3.0.zip"
+$checksum = "audit-repo-v1.3.0.zip.sha256"
 $expected = ((Get-Content $checksum -Raw).Trim() -split "\s+")[0]
 $actual = (Get-FileHash $archive -Algorithm SHA256).Hash
 if ($actual.ToLowerInvariant() -ne $expected.ToLowerInvariant()) {
