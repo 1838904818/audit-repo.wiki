@@ -2,7 +2,7 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.3.0](https://github.com/1838904818/audit-repo/releases/tag/v1.3.0)**
+Current stable release: **[v1.4.0](https://github.com/1838904818/audit-repo/releases/tag/v1.4.0)**
 
 ## Start here
 
@@ -30,12 +30,12 @@ Current stable release: **[v1.3.0](https://github.com/1838904818/audit-repo/rele
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
 
-## What's new in v1.3.0
+## What's new in v1.4.0
 
-- Choose `filesystem`, `git-visible`, or `tracked` collection to balance broad discovery against a stable Git-based baseline.
-- Scope monorepo scans with repeatable, case-sensitive include/exclude path globs and a stable logical scope ID.
-- Snapshot comparisons record the configured logical scan scope, flag incompatible recorded scope changes, and can fail automation with `--require-comparable`.
-- Older schema-version-1 snapshots remain supported with historical filesystem defaults.
+- Run collection and optional baseline comparison through one command: `scripts/check_repo.py`.
+- Use `1838904818/audit-repo@v1.4.0` directly as a composite GitHub Action.
+- Gate CI on attention items and direct comparability while retaining snapshot, report, and comparison outputs.
+- Continue using the v1.3 Git-aware scan modes and monorepo scope controls through the unified runner.
 
 ## Trust model
 

@@ -2,6 +2,36 @@
 
 These recipes assume a verified, version-pinned `audit-repo` checkout is available. Avoid downloading an unpinned branch during a trusted CI job.
 
+## Use the GitHub Action
+
+The shortest GitHub Actions setup uses the repository's composite Action. Pin the released version:
+
+```yaml
+- uses: 1838904818/audit-repo@v1.4.0
+  id: audit
+  with:
+    scan-mode: tracked
+    scope-id: whole-repository
+    output-dir: ${{ runner.temp }}/audit-repo
+```
+
+The runner must provide Python 3.10 or newer. The Action does not install project dependencies. It exposes `snapshot`, `report`, `comparison`, `attention-count`, and `comparable` outputs so the calling workflow can publish files or append the report to a job summary.
+
+For an approved JSON baseline, add `baseline`, `fail-on-attention: "true"`, and `require-comparable: "true"`. Newline-separated values are accepted by `include-paths`, `exclude-paths`, and `exclude-dirs`.
+
+## Use the one-command runner
+
+Outside GitHub Actions, or from a checked-out Skill, create both JSON and Markdown outputs with one command:
+
+```bash
+python "$AUDIT_REPO/scripts/check_repo.py" . \
+  --scan-mode tracked \
+  --scope-id whole-repository \
+  --output-dir "$RUNNER_TEMP/audit-repo"
+```
+
+Add `--baseline approved.json --fail-on-attention --require-comparable` for a gated comparison. The runner writes `snapshot.json`, `report.md`, and, for comparisons, `comparison.json`.
+
 ## Save an audit artifact
 
 ```bash
