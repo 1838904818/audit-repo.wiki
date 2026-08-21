@@ -110,7 +110,7 @@ This maintainer command packages only runtime files and writes a matching SHA-25
 python scripts/package_skill.py --version v1.2.3 --output-dir dist
 ```
 
-The version must resemble `v1.2.3` or `1.2.3`. GitHub Releases run the full Windows/Linux and Python 3.10/3.13 test matrix before invoking this command.
+The version must resemble `v1.2.3` or `1.2.3`. GitHub Releases verify Python 3.10 and 3.14 on Linux, Windows, and macOS before invoking this command. Regular CI additionally covers every Python minor version from 3.10 through 3.14.
 
 ## Safety boundaries
 
