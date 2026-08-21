@@ -64,6 +64,10 @@ No. The standalone collector only inventories files and bounded local Git metada
 
 No. Generate both inputs with `collect_repo_signals.py --format json`. Markdown is intended for people; JSON is the supported snapshot format.
 
+## Can I export comparison results as SARIF?
+
+Yes. Use `compare_repo_signals.py before.json after.json --format sarif --output comparison.sarif`, or use the one-command runner with a baseline. Attention items become SARIF warnings and limitations become notes. They are review signals, not confirmed vulnerabilities. SARIF cannot be used as a comparison input.
+
 ## Does it work outside a Git repository?
 
 Yes, with the default `filesystem` mode. Git-specific fields report that repository metadata is unavailable, and sensitive-looking filename tracking status may be unknown. `git-visible` and `tracked` require a Git working tree and return exit code `2` when one is unavailable.

@@ -87,7 +87,7 @@ python scripts/compare_repo_signals.py before.json after.json [options]
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--format markdown\|json` | `markdown` | Select report format. |
+| `--format markdown\|json\|sarif` | `markdown` | Select human-readable, structured, or SARIF 2.1.0 output. |
 | `--output PATH` | stdout | Create or overwrite a UTF-8 output file. |
 | `--fail-on-attention` | off | Return exit code 1 when high-confidence attention items exist. |
 | `--require-comparable` | off | Return exit code 1 when the snapshots have comparison limitations. |
@@ -101,6 +101,8 @@ Exit codes:
 | `2` | A snapshot is missing, malformed, unsupported, or output cannot be written. |
 
 See [Snapshot Comparison](Snapshot-Comparison) for comparability rules and attention conditions.
+
+SARIF output maps high-confidence attention items to `warning` results and comparison limitations to `note` results. These entries are repository-change signals that require verification, not confirmed vulnerabilities. The comparer still accepts JSON collector snapshots only; SARIF is an output format, not a snapshot input format.
 
 ## Build a release archive
 

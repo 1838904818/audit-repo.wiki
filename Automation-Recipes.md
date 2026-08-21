@@ -7,7 +7,7 @@ These recipes assume a verified, version-pinned `audit-repo` checkout is availab
 The shortest GitHub Actions setup uses the repository's composite Action. Pin the released version:
 
 ```yaml
-- uses: 1838904818/audit-repo@v1.5.0
+- uses: 1838904818/audit-repo@v1.6.0
   id: audit
   with:
     scan-mode: tracked
@@ -15,7 +15,7 @@ The shortest GitHub Actions setup uses the repository's composite Action. Pin th
     output-dir: ${{ runner.temp }}/audit-repo
 ```
 
-The runner must provide Python 3.10 or newer. Python 3.10 through 3.14 are continuously tested on Linux, Windows, and macOS. The Action does not install project dependencies. It exposes `snapshot`, `report`, `comparison`, `attention-count`, and `comparable` outputs so the calling workflow can publish files or append the report to a job summary.
+The runner must provide Python 3.10 or newer. Python 3.10 through 3.14 are continuously tested on Linux, Windows, and macOS. The Action does not install project dependencies. It exposes `snapshot`, `report`, `comparison`, `sarif`, `attention-count`, and `comparable` outputs so the calling workflow can publish files, upload SARIF, or append the report to a job summary.
 
 For an approved JSON baseline, add `baseline`, `fail-on-attention: "true"`, and `require-comparable: "true"`. Newline-separated values are accepted by `include-paths`, `exclude-paths`, and `exclude-dirs`.
 
@@ -30,7 +30,18 @@ python "$AUDIT_REPO/scripts/check_repo.py" . \
   --output-dir "$RUNNER_TEMP/audit-repo"
 ```
 
-Add `--baseline approved.json --fail-on-attention --require-comparable` for a gated comparison. The runner writes `snapshot.json`, `report.md`, and, for comparisons, `comparison.json`.
+Add `--baseline approved.json --fail-on-attention --require-comparable` for a gated comparison. The runner writes `snapshot.json`, `report.md`, and, for comparisons, both `comparison.json` and `comparison.sarif`.
+
+## Export SARIF directly
+
+```bash
+python "$AUDIT_REPO/scripts/compare_repo_signals.py" \
+  approved.json current.json \
+  --format sarif \
+  --output "$RUNNER_TEMP/audit-repo.sarif"
+```
+
+Attention items are SARIF warnings; comparison limitations are notes. They remain evidence signals that need repository-context review, not automatic vulnerability findings. Keep `--fail-on-attention` and `--require-comparable` on the comparison command when the workflow also needs enforcement.
 
 ## Save an audit artifact
 
