@@ -7,7 +7,7 @@ These recipes assume a verified, version-pinned `audit-repo` checkout is availab
 The shortest GitHub Actions setup uses the repository's composite Action. Pin the released version:
 
 ```yaml
-- uses: 1838904818/audit-repo@v1.6.0
+- uses: 1838904818/audit-repo@v1.7.0
   id: audit
   with:
     scan-mode: tracked

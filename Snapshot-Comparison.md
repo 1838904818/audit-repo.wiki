@@ -31,7 +31,7 @@ Store snapshots outside the target repository when possible so the snapshot itse
 ## What changes are compared
 
 - Manifests, lockfiles, primary documentation, license, CI, CI action references, dependency update configuration, CODEOWNERS, containers, environment examples, and configured tools.
-- Logical scan scope: scan mode, include/exclude path globs, scope ID, absolute root, excluded directory names, and configured file limit.
+- Logical scan scope: scan-semantics version, scan mode, include/exclude path globs, scope ID, absolute root, excluded directory names, and configured file limit.
 - Files scanned, test-file count, and total comment-style work markers.
 - Sensitive-looking filenames and whether their Git tracking state changed.
 - Large files added, removed, or resized.
@@ -67,6 +67,7 @@ The report is written before either gate is evaluated. `--fail-on-attention` ret
 The report sets `summary.comparable` to `false` when:
 
 - Scan modes, include globs, exclude globs, or scope IDs differ.
+- Recorded scan-semantics versions differ, or only one snapshot records the version.
 - Absolute roots differ without the same non-empty scope ID.
 - `--exclude-dir` values differ between snapshots.
 - Recorded scan file limits differ, or only one snapshot records the limit.
@@ -85,8 +86,8 @@ Version 1.2.0 and newer snapshots retain the complete large-file inventory and m
 
 ## Snapshot compatibility
 
-Current snapshots still use schema version `1`. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the new scope fields are absent. It rejects generic JSON objects, unsupported versions, malformed structures, excessive count values, and non-finite JSON numbers with exit code `2`.
+Current snapshots still use schema version `1`. Version 1.7.0 adds `tool_version` and `scan_semantics_version`: differing tool releases remain comparable when their semantics version matches, while changed or one-sided semantics metadata is a limitation. Two legacy snapshots that both lack the metadata remain mutually comparable under legacy rules. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the newer scope fields are absent. It rejects generic JSON objects, unsupported versions, malformed structures, excessive count values, and non-finite JSON numbers with exit code `2`.
 
-Comparability describes the scope information recorded in the snapshots. Effective global Git ignore configuration and collector-version changes are not fingerprinted; use the same tool version and Git configuration for repeat `git-visible` comparisons.
+Comparability describes the scope information recorded in the snapshots. Effective global Git ignore configuration is not fingerprinted, so repeat `git-visible` comparisons must still use the same Git configuration. Incrementing the scan-semantics version is a maintained compatibility signal, not a byte-for-byte fingerprint of every collector rule.
 
 Only JSON collector snapshots are supported; rendered Markdown reports cannot be used as comparison input. Without `--fail-on-attention`, a valid comparison returns `0` even when attention items are present. Without `--require-comparable`, limitations are reported but do not by themselves change the exit code.

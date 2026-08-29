@@ -38,11 +38,11 @@ The repository contained more files than `--max-files` allowed. The collected in
 
 ## Why is a snapshot comparison not directly comparable?
 
-The two snapshots differ in logical scope or collection configuration, or at least one inventory may be incomplete. Common causes are different scan modes, path globs, scope IDs, roots without a shared non-empty scope ID, directory exclusions, file limits, large-file thresholds, a truncated scan, missing Git-enumerated working-tree files, or an incomplete legacy large-file list.
+The two snapshots differ in logical scope or collection configuration, or at least one inventory may be incomplete. Common causes are different or one-sided scan-semantics versions, scan modes, path globs, scope IDs, roots without a shared non-empty scope ID, directory exclusions, file limits, large-file thresholds, a truncated scan, missing Git-enumerated working-tree files, or an incomplete legacy large-file list.
 
 Recollect both snapshots with identical options and complete working trees. Different CI checkout paths are acceptable only when both snapshots use the same non-empty scope ID and truly represent the same logical content. The ID is an assertion, not an override that makes different scopes equivalent.
 
-Comparability checks cover the configuration recorded in each snapshot. They cannot fingerprint global Git ignore rules or future changes to the collector's built-in exclusions, so repeat `git-visible` comparisons must also use the same effective Git configuration and should use the same tool version.
+Comparability checks cover the configuration recorded in each snapshot. New snapshots carry a maintained scan-semantics version, but they cannot fingerprint global Git ignore rules; repeat `git-visible` comparisons must also use the same effective Git configuration.
 
 ## What does `--require-comparable` do?
 

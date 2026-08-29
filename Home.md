@@ -2,7 +2,7 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.6.0](https://github.com/1838904818/audit-repo/releases/tag/v1.6.0)**
+Current stable release: **[v1.7.0](https://github.com/1838904818/audit-repo/releases/tag/v1.7.0)**
 
 ## Start here
 
@@ -30,12 +30,12 @@ Current stable release: **[v1.6.0](https://github.com/1838904818/audit-repo/rele
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
 
-## What's new in v1.6.0
+## What's new in v1.7.0
 
-- Export snapshot comparisons as portable SARIF 2.1.0 for code-scanning and artifact workflows.
-- Map attention items to SARIF warnings and comparison limitations to notes without presenting either as a confirmed vulnerability.
-- Make the one-command runner write `comparison.sarif` whenever a baseline is supplied.
-- Expose the SARIF path from the composite GitHub Action while retaining JSON, Markdown, gate, and comparability outputs.
+- Record the collector version and explicit scan-semantics version in new snapshots and Markdown inventories.
+- Allow collector releases to remain comparable when their scan semantics are compatible.
+- Mark changed or one-sided scan-semantics metadata as a limitation and suppress scope-dependent alerts.
+- Preserve legacy-to-legacy comparisons when both older snapshots lack the new metadata.
 
 ## Trust model
 
