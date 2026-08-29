@@ -2,7 +2,7 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.7.2](https://github.com/1838904818/audit-repo/releases/tag/v1.7.2)**
+Current stable release: **[v1.8.0](https://github.com/1838904818/audit-repo/releases/tag/v1.8.0)**
 
 ## Start here
 
@@ -30,11 +30,11 @@ Current stable release: **[v1.7.2](https://github.com/1838904818/audit-repo/rele
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
 
-## What's new in v1.7.2
+## What's new in v1.8.0
 
-- Reject empty, overlong, non-string, and control-character collector-version metadata before report generation.
-- Validate malformed scan-semantics metadata without weakening valid legacy snapshot compatibility.
-- Keep before/after provenance visible in comparison JSON, Markdown, and SARIF.
+- Expose `tool-version` and `scan-semantics-version` from the one-command runner and composite GitHub Action.
+- Let CI workflows record snapshot provenance without parsing `snapshot.json`.
+- Keep provenance visible and validated across JSON, Markdown, and SARIF reports.
 
 ## Trust model
 
