@@ -4,12 +4,12 @@ Snapshots make repository hygiene changes reviewable instead of relying on memor
 
 ## Create comparable snapshots
 
-Use the same logical path scope and collection settings both times. A stable scope ID lets equivalent CI checkouts use different absolute roots:
+Use the same logical path scope and collection settings both times. A project-qualified scope ID lets equivalent CI checkouts use different absolute roots:
 
 ```bash
 python scripts/collect_repo_signals.py /path/to/repo \
   --scan-mode tracked \
-  --scope-id whole-repository \
+  --scope-id acme/widget:whole-repository \
   --format json \
   --output /outside/repo/before.json
 
@@ -17,7 +17,7 @@ python scripts/collect_repo_signals.py /path/to/repo \
 
 python scripts/collect_repo_signals.py /path/to/repo \
   --scan-mode tracked \
-  --scope-id whole-repository \
+  --scope-id acme/widget:whole-repository \
   --format json \
   --output /outside/repo/after.json
 
@@ -26,7 +26,7 @@ python scripts/compare_repo_signals.py \
   --format markdown
 ```
 
-Store snapshots outside the target repository when possible so the snapshot itself does not affect file counts or worktree state.
+Store snapshots outside the target repository when possible so the snapshot itself does not affect file counts. Worktree cleanliness is deliberately reported as `unknown` rather than invoking broader Git status machinery.
 
 ## What changes are compared
 
@@ -78,7 +78,7 @@ The report sets `summary.comparable` to `false` when:
 
 Use a higher `--max-files` value when a report says a scan was truncated. Keep the scan mode, scope ID, include/exclude patterns, excluded directory names, file limit, and large-file threshold in a shared script or CI configuration to prevent accidental drift.
 
-A shared non-empty scope ID is an explicit assertion that different absolute roots represent the same logical content. Do not reuse it across different packages or subdirectories. A truncated scan is always incomplete. Git-based modes also record an incomplete-scan reason when Git enumerates a path that is absent from the working tree, which catches missing materialized files common in sparse checkouts; this is a coverage check, not a promise to identify every sparse-checkout configuration. Do not compare an incomplete checkout with a full checkout as if coverage were equivalent.
+A shared non-empty, project-qualified scope ID is an explicit assertion that different absolute roots represent the same repository and logical content. Do not reuse it across repositories, packages, or subdirectories. The legacy value `repository` is treated as unset and cannot authorize a cross-root comparison. A truncated scan is always incomplete. Git-based modes also record an incomplete-scan reason when Git enumerates a path that is absent from the working tree, which catches missing materialized files common in sparse checkouts; this is a coverage check, not a promise to identify every sparse-checkout configuration. Do not compare an incomplete checkout with a full checkout as if coverage were equivalent.
 
 Not every limitation invalidates every signal. For example, if two scans used different positive file limits but neither was truncated, high-confidence logical changes can still be evaluated even though the settings mismatch remains visible and `summary.comparable` is false. Likewise, a large-file threshold mismatch prevents reliable additions and removals, while growth of a file present in both snapshots can still be evaluated; it does not invalidate unrelated documentation or CI changes. Scope changes and incomplete scans suppress high-confidence alerts that could be artifacts of changed coverage.
 
@@ -86,7 +86,11 @@ Version 1.2.0 and newer snapshots retain the complete large-file inventory and m
 
 ## Snapshot compatibility
 
-Current snapshots still use schema version `1`. Version 1.7.0 adds `tool_version` and `scan_semantics_version`: differing tool releases remain comparable when their semantics version matches, while changed or one-sided semantics metadata is a limitation. Version 1.7.1 preserves both provenance records in comparison JSON, Markdown, and SARIF. Version 1.7.2 rejects empty, overlong, non-string, or control-character version metadata before report generation. Two legacy snapshots that both lack the metadata remain mutually comparable under legacy rules. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the newer scope fields are absent. It rejects generic JSON objects, unsupported versions, malformed structures, excessive count values, and non-finite JSON numbers with exit code `2`.
+Current snapshots still use schema version `1`. Version 1.7.0 added `tool_version` and `scan_semantics_version`: differing tool releases remain comparable when their semantics version matches, while changed or one-sided semantics metadata is a limitation. Version 1.7.1 preserves both provenance records in comparison JSON, Markdown, and SARIF. Version 1.7.2 rejects empty, overlong, non-string, or control-character version metadata before report generation.
+
+v1.9.0 advances scan semantics from 1 to 2 because manifest, lockfile, CI, test, and GitHub Action-reference classification changed. A v1.8.x baseline is therefore intentionally not directly comparable with a v1.9.0 snapshot, even at the same root. Review the classification changes and regenerate the approved baseline before restoring a comparability gate.
+
+Two legacy snapshots that both lack semantics metadata remain mutually comparable under legacy rules. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the newer scope fields are absent. The former implicit scope value `repository` provides no cross-root equivalence. Generic JSON objects, unsupported versions, malformed structures, duplicate large-file or sensitive-file paths, excessive count values, and non-finite JSON numbers are rejected with exit code `2`.
 
 Comparability describes the scope information recorded in the snapshots. Effective global Git ignore configuration is not fingerprinted, so repeat `git-visible` comparisons must still use the same Git configuration. Incrementing the scan-semantics version is a maintained compatibility signal, not a byte-for-byte fingerprint of every collector rule.
 

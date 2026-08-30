@@ -7,32 +7,35 @@ These recipes assume a verified, version-pinned `audit-repo` checkout is availab
 The shortest GitHub Actions setup uses the repository's composite Action. Pin the released version:
 
 ```yaml
-- uses: 1838904818/audit-repo@v1.8.2
+- uses: 1838904818/audit-repo@v1.9.0
   id: audit
   with:
     scan-mode: tracked
-    scope-id: whole-repository
-    output-dir: ${{ runner.temp }}/audit-repo
+    scope-id: ${{ github.repository }}:whole-repository
 ```
 
-The runner must provide Python 3.10 or newer. CI tests Python 3.10 and 3.14 on Linux, Windows, and macOS, plus Python 3.11 through 3.13 on Linux. The Action does not install project dependencies. It exposes `snapshot`, `report`, `comparison`, `sarif`, `attention-count`, `comparable`, `tool-version`, and `scan-semantics-version` outputs so the calling workflow can publish files, upload SARIF, or record provenance without parsing JSON.
+The runner must provide Python 3.10 or newer. CI tests Python 3.10 and 3.14 on Linux, Windows, and macOS, plus Python 3.11 through 3.13 on Linux. The Action does not install project dependencies and starts Python in isolated mode. When `output-dir` is omitted, it creates a unique directory under `RUNNER_TEMP` instead of writing into the audited checkout. It exposes `snapshot`, `report`, `comparison`, `sarif`, `attention-count`, `comparable`, `tool-version`, and `scan-semantics-version` outputs so the calling workflow can publish files, upload SARIF, or record provenance without parsing JSON.
 
-For an approved JSON baseline, add `baseline`, `fail-on-attention: "true"`, and `require-comparable: "true"`. Newline-separated values are accepted by `include-paths`, `exclude-paths`, and `exclude-dirs`.
+For an approved JSON baseline, add `baseline`, `fail-on-attention: "true"`, and `require-comparable: "true"`. Snapshots are not authenticated, so verify baseline provenance. A pull request must not be allowed to redefine its own approved baseline: obtain it from the protected base branch or another trusted artifact, then scan the proposed checkout. Newline-separated values are accepted by `include-paths`, `exclude-paths`, and `exclude-dirs`.
+
+Scope IDs are unset by default. Set one only when equivalent checkouts at different resolved roots need comparison, and qualify it with the repository or project identity. The legacy value `repository` is treated as unset and cannot authorize cross-root comparison.
 
 ## Use the one-command runner
 
-Outside GitHub Actions, or from a checked-out Skill, create both JSON and Markdown outputs with one command:
+Outside GitHub Actions, create both JSON and Markdown outputs with one command. The example uses the standard Skill installation path; set `AUDIT_REPO` explicitly when using another verified checkout:
 
 ```bash
+AUDIT_REPO="${AUDIT_REPO:-$HOME/.agents/skills/audit-repo}"
+AUDIT_TMP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 python "$AUDIT_REPO/scripts/check_repo.py" . \
   --scan-mode tracked \
-  --scope-id whole-repository \
-  --output-dir "$RUNNER_TEMP/audit-repo"
+  --scope-id acme/widget:whole-repository \
+  --output-dir "$AUDIT_TMP/audit-repo"
 ```
 
 Add `--baseline approved.json --fail-on-attention --require-comparable` for a gated comparison. The runner writes `snapshot.json`, `report.md`, and, for comparisons, both `comparison.json` and `comparison.sarif`.
 
-The runner removes only these four managed paths before a new run. Other entries in the output directory are preserved; a directory occupying a managed path causes exit code `2` and is never removed recursively.
+The runner removes only these four managed paths before a new run. Other entries in the output directory are preserved; a directory occupying a managed path causes exit code `2` and is never removed recursively. Output paths that traverse a symbolic link inside the audited repository are rejected before any managed output is removed.
 
 ## Export SARIF directly
 
@@ -52,7 +55,7 @@ AUDIT_REPO="$HOME/.agents/skills/audit-repo"
 AUDIT_REPORT="$RUNNER_TEMP/repository-audit.md"
 python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
   --scan-mode tracked \
-  --scope-id whole-repository \
+  --scope-id acme/widget:whole-repository \
   --format markdown \
   --output "$AUDIT_REPORT"
 ```
@@ -63,7 +66,7 @@ The Markdown file is suitable for a build artifact, issue attachment, or GitHub 
 cat "$AUDIT_REPORT" >> "$GITHUB_STEP_SUMMARY"
 ```
 
-Using `$RUNNER_TEMP` keeps generated reports outside the checkout. This avoids changing filesystem counts or making Git worktree metadata dirty.
+Using `$RUNNER_TEMP` keeps generated reports outside the checkout, so filesystem inventory does not count its own output. Worktree cleanliness is intentionally reported as `unknown`; the collector does not run `git status`.
 
 ## Keep collection settings stable
 
@@ -72,7 +75,7 @@ Put the full command in a repository script instead of repeating options manuall
 ```bash
 python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
   --scan-mode tracked \
-  --scope-id whole-repository \
+  --scope-id acme/widget:whole-repository \
   --format json \
   --max-files 100000 \
   --exclude-dir generated \
@@ -90,7 +93,7 @@ Keep an approved baseline outside generated/build directories, collect the curre
 ```bash
 python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
   --scan-mode tracked \
-  --scope-id whole-repository \
+  --scope-id acme/widget:whole-repository \
   --exclude-path ".audit/*" \
   --format json \
   --output "$RUNNER_TEMP/current-audit.json"
@@ -103,11 +106,13 @@ python "$AUDIT_REPO/scripts/compare_repo_signals.py" \
   --fail-on-attention
 ```
 
-Create the approved baseline with the same `.audit/*` exclusion before committing it under `.audit/`; this keeps the baseline from becoming part of its own scan. Exit code `1` means at least one requested gate failed: attention is required or the comparison is not directly comparable. Exit code `2` means the input was invalid or execution/output failed. Upload the report from `$RUNNER_TEMP` even on failure so the limitation or attention message remains available.
+Create the approved baseline with the same `.audit/*` exclusion before committing it under `.audit/`; this keeps the baseline from becoming part of its own scan. In pull-request automation, load that file from the protected base ref rather than trusting the proposed checkout's copy. Exit code `1` means at least one requested gate failed: attention is required or the comparison is not directly comparable. Exit code `2` means the input was invalid or execution/output failed. Upload the report from `$RUNNER_TEMP` even on failure so the limitation or attention message remains available.
+
+v1.9.0 advances scan semantics to version 2. Snapshots produced by v1.8.x intentionally compare with a limitation, even at the same root. Review the new classification rules and regenerate the approved baseline before re-enabling `--require-comparable`.
 
 ## Compare a release branch with main
 
-Create one snapshot from each clean checkout using identical options and the same stable scope ID, write both to a neutral temporary directory, then compare them with `--require-comparable`. The scope ID confirms that different absolute checkout roots represent the same intended scope. Never use it to equate different subdirectories or sparse and full checkouts.
+Create one snapshot from each checkout using identical options and the same project-qualified scope ID, write both to a neutral temporary directory, then compare them with `--require-comparable`. The scope ID asserts that different absolute checkout roots represent the same intended scope. Never use it to equate different repositories, subdirectories, or sparse and full checkouts. The legacy value `repository` is treated as unset for cross-root authorization.
 
 ## Audit multiple packages in a monorepo
 
@@ -116,7 +121,7 @@ Keep a single monorepo root and use repeatable root-relative path globs plus a d
 ```bash
 python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
   --scan-mode tracked \
-  --scope-id api-package \
+  --scope-id acme/monorepo:api-package \
   --include-path "packages/api/*" \
   --exclude-path "packages/api/generated/*" \
   --format json \
@@ -124,13 +129,13 @@ python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
 
 python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
   --scan-mode tracked \
-  --scope-id web-package \
+  --scope-id acme/monorepo:web-package \
   --include-path "packages/web/*" \
   --format json \
   --output "$RUNNER_TEMP/web.json"
 ```
 
-Globs are case-sensitive and match the full root-relative POSIX path; `*` can match `/`, and exclusions win. Compare `api-package` only with another `api-package` snapshot collected with identical patterns, and likewise for `web-package`.
+Globs are case-sensitive and match the full root-relative POSIX path; `*` can match `/`, and exclusions win. Compare `acme/monorepo:api-package` only with another snapshot using that exact qualified ID and identical patterns, and likewise for the web package.
 
 ## Protect sensitive output
 

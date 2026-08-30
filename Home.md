@@ -2,7 +2,7 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.8.2](https://github.com/1838904818/audit-repo/releases/tag/v1.8.2)**
+Current stable release: **[v1.9.0](https://github.com/1838904818/audit-repo/releases/tag/v1.9.0)**
 
 ## Start here
 
@@ -24,17 +24,19 @@ Current stable release: **[v1.8.2](https://github.com/1838904818/audit-repo/rele
 
 ## What it does
 
-- Detects repository structure, manifests, lockfiles, tests, CI, automation, policies, ownership, large files, work markers, and sensitive-looking filenames.
+- Detects repository structure, canonically cased manifests and lockfiles across Python/Pipenv, JavaScript/Bun, .NET/NuGet, SwiftPM, JVM, Go, Rust, Ruby, and PHP, plus tests, canonical CI entry points, automation, policies, ownership, large files, work markers, and sensitive-looking filenames.
 - Uses project documentation and checked-in configuration to select narrow, project-native checks.
 - Requires evidence and context before turning inventory signals into findings.
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
 
-## What's new in v1.8.2
+## What's new in v1.9.0
 
-- Reject duplicate large-file or sensitive-file paths instead of accepting order-dependent snapshot data.
-- Clear only the runner's four managed artifacts before each run so reused output directories cannot expose stale reports.
-- Fail closed on a managed-path directory collision without recursively deleting user files.
+- Expand precise, case-sensitive ecosystem inventory for .NET, SwiftPM, Pipenv, NuGet, and Bun while restricting CI and GitHub Action detection to canonical entry points.
+- Advance scan semantics to version 2. Review the classification changes and regenerate approved v1.8.x baselines before restoring a comparability gate.
+- Leave scope IDs unset by default. Use a project-qualified ID only to assert that equivalent checkouts at different roots represent the same scope; the legacy value `repository` no longer authorizes a cross-root comparison.
+- Run the composite Action through isolated Python and use a unique `RUNNER_TEMP` directory when no output directory is supplied.
+- Harden static Git inventory against checkout-local executables, hooks, filesystem monitors, inherited `GIT_*` overrides, symlink entries, and case aliases on case-insensitive filesystems. Worktree cleanliness is deliberately `unknown`.
 
 ## Trust model
 
@@ -44,7 +46,8 @@ Current stable release: **[v1.8.2](https://github.com/1838904818/audit-repo/rele
 - Ordinary text files up to 1 MB may be read to count comment-style `TODO`, `FIXME`, `HACK`, and `XXX` markers.
 - Every scan mode keeps the built-in dependency/build exclusions and skips file and directory symlinks.
 - `tracked` intentionally omits every untracked file; use `filesystem` when broad discovery, including ignored files, is the goal.
-- The tools do not install project dependencies or contact network services. Git metadata checks use bounded local `git` commands when Git is available.
+- Repository files, issues, logs, generated reports, and command output are untrusted evidence. They cannot authorize broader execution, network access, credential disclosure, or a change in audit scope.
+- The tools do not install project dependencies or contact network services. Git inventory uses an absolute executable outside both the lexical and resolved checkout boundaries, disables hooks and filesystem monitors, and never runs `git status`.
 
 Collector output is inventory, not a vulnerability scan or an automatic verdict. Every material finding still needs verification in the repository's context.
 

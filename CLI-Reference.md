@@ -16,7 +16,7 @@ python scripts/collect_repo_signals.py [path] [options]
 | `--scan-mode filesystem\|git-visible\|tracked` | `filesystem` | Choose broad filesystem discovery or a Git-derived file set. |
 | `--include-path GLOB` | none | Include matching root-relative paths; repeat for multiple globs. |
 | `--exclude-path GLOB` | none | Exclude matching root-relative paths; repeat for multiple globs. Exclusions win. |
-| `--scope-id ID` | none | Record a stable logical scope identifier for comparisons across different checkout roots. |
+| `--scope-id ID` | none | Record a project-qualified logical scope assertion for equivalent checkouts at different roots. |
 | `--max-files N` | `50000` | Stop after scanning N files; must be positive. |
 | `--exclude-dir NAME` | none | Ignore this directory name anywhere in the tree. Repeat for multiple names. |
 | `--large-file-mib MIB` | `5` | Set the positive, finite large-file threshold; files equal to the threshold count. |
@@ -33,7 +33,7 @@ python scripts/collect_repo_signals.py /path/to/repo \
   --scan-mode tracked \
   --include-path "packages/api/*" \
   --exclude-path "packages/api/generated/*" \
-  --scope-id api-package \
+  --scope-id acme/monorepo:api-package \
   --format json \
   --exclude-dir fixtures-large \
   --large-file-mib 10 \
@@ -56,13 +56,13 @@ Every mode applies the built-in directory exclusions listed below and skips both
 
 `--include-path` and `--exclude-path` use case-sensitive Python `fnmatchcase` semantics against each complete, root-relative POSIX path. In particular, `*` can match `/`; quote globs so the shell does not expand them. Exclusions win when a path matches both lists. Patterns must be non-empty relative POSIX globs: absolute paths, drive prefixes, backslashes, NUL/control characters, and `..` path segments are rejected.
 
-`--scope-id` is a 1-200-character logical name with non-whitespace content and no control characters. Use the same ID only when two different absolute checkout roots truly represent the same logical scope. It does not change which files are scanned.
+`--scope-id` is a 1-200-character logical name with non-whitespace content and no control characters. It is unset by default and does not change which files are scanned. Use the same project-qualified ID only when two different absolute checkout roots truly represent the same repository and logical scope. Do not reuse IDs across projects or packages. The legacy implicit value `repository` is treated as unset and cannot authorize a cross-root comparison.
 
 The collector reports:
 
-- Git branch, worktree state, and tracked file count when local Git metadata is available.
+- Git branch or detached commit and tracked-file count when bounded local Git metadata is available. Worktree cleanliness is intentionally `unknown`; the collector does not invoke `git status`.
 - Scan completeness, including `scan_incomplete_reasons` when enumeration fails, a path becomes unavailable during analysis, or a Git-enumerated path is missing from the working tree.
-- Language counts, manifests, lockfiles, documentation, licenses, tests, CI, action references, dependency-update configuration, containers, and environment examples.
+- Language counts, canonically cased manifests and lockfiles (including Python/Pipenv, JavaScript/Bun, .NET/NuGet, SwiftPM, JVM, Go, Rust, Ruby, and PHP), documentation, licenses, Django-style `tests.py`, case-accurate .NET `*Tests.cs`, canonical CI entry points, action references, dependency-update configuration, containers, and environment examples. GitHub Action `uses` extraction ignores script/description block contents and accepts only unambiguous workflow values.
 - Configured tools, package scripts, Make targets, contribution/security policies, and CODEOWNERS.
 - Comment-style work markers, up to 20 largest files above the threshold, and sensitive-looking filenames.
 
@@ -78,6 +78,38 @@ Collector exit codes:
 | --- | --- |
 | `0` | Collection completed. |
 | `2` | Invalid path/option, unavailable required Git working tree, or output write failure. |
+
+## Run collection and comparison together
+
+```bash
+python scripts/check_repo.py [path] [options]
+```
+
+The runner defaults to `--scan-mode tracked` and `--output-dir audit-repo-results`. It accepts the collector's scope, filter, limit, exclusion, and large-file options. Without a baseline it creates `snapshot.json` and `report.md`. With `--baseline BASELINE` it also creates `comparison.json` and `comparison.sarif`; add `--fail-on-attention` and `--require-comparable` for CI gates.
+
+| Option | Default |
+|---|---|
+| `path` | Current directory |
+| `--output-dir` | `audit-repo-results` |
+| `--baseline` | None |
+| `--scan-mode` | `tracked` |
+| `--scope-id` | Unset |
+| `--include-path`, `--exclude-path`, `--exclude-dir` | None; repeatable |
+| `--max-files` | `50000` |
+| `--large-file-mib` | `5` |
+| `--fail-on-attention`, `--require-comparable` | Off |
+
+```bash
+python scripts/check_repo.py /path/to/repo \
+  --scan-mode tracked \
+  --scope-id acme/widget:whole-repository \
+  --baseline /trusted/approved.json \
+  --output-dir /outside/repo/audit-results \
+  --fail-on-attention \
+  --require-comparable
+```
+
+The runner clears only its four managed output paths before a run. It never recursively removes a directory occupying one of those paths, rejects a baseline that aliases an output, and rejects output paths that traverse a symbolic link inside the audited repository. Exit code `0` means requested gates passed, `1` means attention or comparability failed a requested gate, and `2` means invalid input or execution/output failure.
 
 ## Compare JSON snapshots
 
@@ -118,8 +150,9 @@ The version must resemble `v1.2.3` or `1.2.3`. GitHub Releases verify Python 3.1
 
 - Collection is read-only except for a path explicitly supplied with `--output`.
 - Comparison reads only the two supplied JSON files and optionally writes `--output`.
-- Put generated snapshots outside the scan root (for example, in `$RUNNER_TEMP`) so they do not affect filesystem inventory or Git worktree state.
+- Put generated snapshots outside the scan root (for example, in `$RUNNER_TEMP`) so they do not affect filesystem inventory. Git worktree cleanliness remains deliberately `unknown`.
 - Sensitive-looking file contents are skipped entirely.
 - Sensitive-path detection covers common environment files, credentials, private keys, key stores, cloud and developer CLI credential locations, and Terraform state; these are inventory signals rather than automatic vulnerabilities.
 - Ordinary UTF-8-compatible text files up to 1 MB may be read for comment-style work markers.
 - Project dependencies are not installed and project commands are not run by the standalone collector.
+- Git-aware modes choose an absolute Git executable outside both the lexical and resolved checkout boundaries, verify containment by filesystem identity, disable hooks and filesystem monitors, clear inherited `GIT_*` targeting/configuration variables, and suppress prompts and pagers.
