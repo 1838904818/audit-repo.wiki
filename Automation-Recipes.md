@@ -7,7 +7,7 @@ These recipes assume a verified, version-pinned `audit-repo` checkout is availab
 The shortest GitHub Actions setup uses the repository's composite Action. Pin the released version:
 
 ```yaml
-- uses: 1838904818/audit-repo@v1.8.1
+- uses: 1838904818/audit-repo@v1.8.2
   id: audit
   with:
     scan-mode: tracked
@@ -31,6 +31,8 @@ python "$AUDIT_REPO/scripts/check_repo.py" . \
 ```
 
 Add `--baseline approved.json --fail-on-attention --require-comparable` for a gated comparison. The runner writes `snapshot.json`, `report.md`, and, for comparisons, both `comparison.json` and `comparison.sarif`.
+
+The runner removes only these four managed paths before a new run. Other entries in the output directory are preserved; a directory occupying a managed path causes exit code `2` and is never removed recursively.
 
 ## Export SARIF directly
 
