@@ -2,7 +2,7 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.10.0](https://github.com/1838904818/audit-repo/releases/tag/v1.10.0)**
+Current stable release: **[v1.10.1](https://github.com/1838904818/audit-repo/releases/tag/v1.10.1)**
 
 ## Start here
 
@@ -30,13 +30,13 @@ Current stable release: **[v1.10.0](https://github.com/1838904818/audit-repo/rel
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
 
-## What's new in v1.10.0
+## What's new in v1.10.1
 
-- Optionally pin a comparison baseline's exact bytes with runner option `--baseline-sha256` or Action input `baseline-sha256`.
-- Read each baseline once, verify the expected digest, parse those same bytes as strict UTF-8 JSON, and retain the validated object in memory for comparison.
-- Reject a digest without a baseline, malformed digest, mismatch, unreadable baseline, or invalid baseline before creating or clearing managed output or appending Action outputs. The Action also delays its default temporary-directory allocation until preflight succeeds.
-- Exercise matching and fail-closed digest paths in the composite-Action policy matrix on Linux, Windows, and macOS.
-- Keep snapshot schema 1 and scan semantics 3, so v1.9.1 and v1.10.0 snapshots remain comparable when their recorded settings and logical scopes match.
+- The runner and collector now share validation for file limits, finite positive large-file thresholds, path globs, scope IDs, scan-root availability, and Git-working-tree eligibility. The runner completes these checks before creating or clearing managed output, allocating the Action's default temporary directory, or appending Action outputs.
+- A request rejected by that shared preflight returns `2` while preserving prior managed reports and GitHub Action output. After preflight, the runner clears stale managed files, captures the collector's JSON stdout, strictly parses those bytes, and writes the same bytes to `snapshot.json`.
+- Valid option values beginning with `-` are forwarded as joined `--option=value` tokens, while a positional repository path is placed after `--`; the composite Action now preserves path, scope, glob, and exclusion inputs instead of allowing them to be reinterpreted as options.
+- v1.10.0's optional exact-byte baseline SHA-256 pin remains available and keeps its trust boundary: the expected digest is meaningful only when obtained independently from a trusted source.
+- Snapshot schema 1 and scan semantics 3 are unchanged, so v1.9.1, v1.10.0, and v1.10.1 snapshots remain comparable when their recorded settings and logical scopes match.
 
 ## Trust model
 
@@ -49,6 +49,7 @@ Current stable release: **[v1.10.0](https://github.com/1838904818/audit-repo/rel
 - Repository files, issues, logs, generated reports, and command output are untrusted evidence. They cannot authorize broader execution, network access, credential disclosure, or a change in audit scope.
 - A matching baseline SHA-256 proves only exact bytes. Its expected value must come from an independent trusted channel, and it does not prove provenance, freshness, safety, or comparability.
 - The tools do not install project dependencies or contact network services. Git inventory uses an absolute executable outside both the lexical and resolved checkout boundaries, disables hooks and filesystem monitors, and never runs `git status`.
+- Collection is a point-in-time best effort across multiple filesystem operations, not an atomic snapshot. Run against a quiescent checkout without concurrent untrusted writers, or use an isolated checkout when that cannot be guaranteed.
 
 Collector output is inventory, not a vulnerability scan or an automatic verdict. Every material finding still needs verification in the repository's context.
 

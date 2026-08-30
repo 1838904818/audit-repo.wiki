@@ -26,7 +26,7 @@ python scripts/compare_repo_signals.py \
   --format markdown
 ```
 
-Store snapshots outside the target repository when possible so the snapshot itself does not affect file counts. Worktree cleanliness is deliberately reported as `unknown` rather than invoking broader Git status machinery.
+Store snapshots outside the target repository when possible so the snapshot itself does not affect file counts. Worktree cleanliness is deliberately reported as `unknown` rather than invoking broader Git status machinery. Collect each side from a quiescent checkout: collection spans multiple filesystem operations, so concurrent writers can invalidate the point-in-time evidence even when all recorded comparison settings match.
 
 ## What changes are compared
 
@@ -78,6 +78,12 @@ The digest covers the exact raw bytes, including JSON whitespace, a byte-order m
 
 The runner reads the baseline once, checks the digest, parses those same bytes as strict UTF-8 JSON, and keeps the validated object in memory. Digest format errors, mismatch, missing/unreadable input, and invalid snapshots return `2` before output allocation or mutation.
 
+## Runner preflight and current snapshot bytes
+
+v1.10.1 shares collection-option, scan-root, and Git-working-tree preflight between the runner and collector. Invalid limits, large-file thresholds, globs, scope IDs, roots, or Git-mode targets return `2` before managed-output creation or cleanup, default Action temporary-directory allocation, or GitHub Action output. Existing managed reports therefore survive these preflight failures; failures after preflight are outside that guarantee.
+
+Once preflight succeeds, the runner clears stale managed files, captures the collector's JSON stdout as bytes, strictly parses those exact bytes, and writes the same bytes to `snapshot.json`. This eliminates a write-then-reopen parse step and binds the comparison object and `snapshot.json` to the same captured bytes, but it does not make repository collection atomic; keep concurrent untrusted writers out of the checkout.
+
 ## Comparability limits
 
 The report sets `summary.comparable` to `false` when:
@@ -109,6 +115,8 @@ v1.9.0 advances scan semantics from 1 to 2 because manifest, lockfile, CI, test,
 v1.9.1 advances scan semantics from 2 to 3 because Windows junctions and other reparse points are now excluded in every scan mode. A v1.9.0 baseline is intentionally not directly comparable with a v1.9.1 snapshot. Review the traversal boundary and regenerate the approved baseline before restoring a comparability gate.
 
 v1.10.0 adds optional exact-byte baseline SHA-256 verification without changing snapshot schema 1 or scan semantics 3. v1.9.1 and v1.10.0 snapshots remain comparable when all recorded collection settings and logical scopes match.
+
+v1.10.1 centralizes collection preflight and hardens argument forwarding without changing snapshot schema 1 or scan semantics 3. v1.9.1, v1.10.0, and v1.10.1 snapshots remain comparable when all recorded collection settings and logical scopes match.
 
 Two legacy snapshots that both lack semantics metadata remain mutually comparable under legacy rules. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the newer scope fields are absent. The former implicit scope value `repository` provides no cross-root equivalence. Generic JSON objects, unsupported versions, malformed structures, duplicate large-file or sensitive-file paths, excessive count values, and non-finite JSON numbers are rejected with exit code `2`.
 

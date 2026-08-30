@@ -7,7 +7,7 @@ These recipes assume a verified, version-pinned `audit-repo` checkout is availab
 The shortest GitHub Actions setup uses the repository's composite Action. Pin the released version:
 
 ```yaml
-- uses: 1838904818/audit-repo@v1.10.0
+- uses: 1838904818/audit-repo@v1.10.1
   id: audit
   with:
     scan-mode: tracked
@@ -26,7 +26,7 @@ For an approved JSON baseline, add `baseline`, an independently managed `baselin
   run: |
     [[ "$EXPECTED_BASELINE_SHA256" =~ ^[0-9A-Fa-f]{64}$ ]] || exit 2
 
-- uses: 1838904818/audit-repo@v1.10.0
+- uses: 1838904818/audit-repo@v1.10.1
   with:
     baseline: .audit/approved-audit.json
     baseline-sha256: ${{ vars.AUDIT_BASELINE_SHA256 }}
@@ -57,7 +57,13 @@ python "$AUDIT_REPO/scripts/check_repo.py" . \
 
 Add `--baseline approved.json --baseline-sha256 "$EXPECTED_BASELINE_SHA256" --fail-on-attention --require-comparable` for a digest-pinned gated comparison. The runner writes `snapshot.json`, `report.md`, and, for comparisons, both `comparison.json` and `comparison.sarif`.
 
-The runner preflights all four managed paths before a new run. Other entries in the output directory are preserved; a directory occupying one managed path causes exit code `2` without deleting any sibling artifact. Baseline digest/parse failures occur before output allocation or mutation, and the Action does not allocate its unique default directory until that preflight succeeds. Output paths that traverse a symbolic link or Windows reparse point anywhere inside the scanned root or its entire containing Git worktree are rejected before managed output is removed. In Action mode, `GITHUB_OUTPUT` must not equal or alias the baseline or a managed artifact.
+The runner and collector share validation for file limits, large-file thresholds, include/exclude globs, scope IDs, scan-root availability, and Git-mode worktree eligibility. The runner completes that shared preflight before it creates or clears managed output or appends Action outputs, so a rejected request preserves existing reports and `GITHUB_OUTPUT`. The Action and runner forward string values as single `--option=value` tokens, with `--` before the scan root, so a valid value beginning with `-` is not reinterpreted as another option.
+
+The runner also preflights all four managed paths before a new run. Other entries in the output directory are preserved; a directory occupying one managed path causes exit code `2` without deleting any sibling artifact. Baseline digest/parse failures occur before output allocation or mutation, and the Action does not allocate its unique default directory until that preflight succeeds. Output paths that traverse a symbolic link or Windows reparse point anywhere inside the scanned root or its entire containing Git worktree are rejected before managed output is removed. In Action mode, `GITHUB_OUTPUT` must not equal or alias the baseline or a managed artifact.
+
+After stale managed files are cleared, the runner asks the collector for JSON on standard output. The parent process parses those exact bytes first and then writes the same bytes unchanged to `snapshot.json`; a nonzero collector subprocess status is normalized to runner exit code `2` and cannot be mistaken for exit code `1`, which remains reserved for a requested policy gate.
+
+Run collection against a quiescent checkout. Filesystem evidence is gathered across multiple operations, so a concurrent writer can invalidate earlier path, identity, or size observations; use an isolated checkout when concurrent changes cannot be excluded.
 
 ## Export SARIF directly
 
@@ -134,7 +140,7 @@ v1.9.0 advances scan semantics to version 2. Snapshots produced by v1.8.x intent
 
 v1.9.1 advances scan semantics to version 3 because Windows reparse-point traversal is now excluded consistently with symbolic links. A v1.9.0 baseline therefore also produces a deliberate limitation; review the boundary change and regenerate it before restoring the gate.
 
-v1.10.0 adds the optional digest pin without changing schema 1 or scan semantics 3. Existing v1.9.1 baselines remain compatible when all other settings and logical scope match.
+v1.10.0 adds the optional digest pin. v1.10.1 adds shared fail-closed collection preflight and safer argument forwarding without changing snapshot schema 1 or scan semantics 3. Existing v1.9.1 and v1.10.0 baselines remain compatible when all other settings and logical scope match.
 
 ## Compare a release branch with main
 
