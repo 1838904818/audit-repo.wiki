@@ -54,7 +54,7 @@ The comparison completed successfully but found a change requiring review. Read 
 
 ## Can I use the scripts without Codex?
 
-Yes. Python 3.10 or newer is sufficient, Python 3.10 through 3.14 are continuously tested on Linux, Windows, and macOS, and no third-party package is required. The Skill adds project-aware interpretation, native check selection, evidence verification, and prioritization.
+Yes. Python 3.10 or newer is sufficient and no third-party package is required. CI tests Python 3.10 and 3.14 on Linux, Windows, and macOS, plus Python 3.11 through 3.13 on Linux. The Skill adds project-aware interpretation, native check selection, evidence verification, and prioritization.
 
 ## Does the collector automatically run my tests or build?
 

@@ -7,7 +7,7 @@ These recipes assume a verified, version-pinned `audit-repo` checkout is availab
 The shortest GitHub Actions setup uses the repository's composite Action. Pin the released version:
 
 ```yaml
-- uses: 1838904818/audit-repo@v1.8.0
+- uses: 1838904818/audit-repo@v1.8.1
   id: audit
   with:
     scan-mode: tracked
@@ -15,7 +15,7 @@ The shortest GitHub Actions setup uses the repository's composite Action. Pin th
     output-dir: ${{ runner.temp }}/audit-repo
 ```
 
-The runner must provide Python 3.10 or newer. Python 3.10 through 3.14 are continuously tested on Linux, Windows, and macOS. The Action does not install project dependencies. It exposes `snapshot`, `report`, `comparison`, `sarif`, `attention-count`, `comparable`, `tool-version`, and `scan-semantics-version` outputs so the calling workflow can publish files, upload SARIF, or record provenance without parsing JSON.
+The runner must provide Python 3.10 or newer. CI tests Python 3.10 and 3.14 on Linux, Windows, and macOS, plus Python 3.11 through 3.13 on Linux. The Action does not install project dependencies. It exposes `snapshot`, `report`, `comparison`, `sarif`, `attention-count`, `comparable`, `tool-version`, and `scan-semantics-version` outputs so the calling workflow can publish files, upload SARIF, or record provenance without parsing JSON.
 
 For an approved JSON baseline, add `baseline`, `fail-on-attention: "true"`, and `require-comparable: "true"`. Newline-separated values are accepted by `include-paths`, `exclude-paths`, and `exclude-dirs`.
 

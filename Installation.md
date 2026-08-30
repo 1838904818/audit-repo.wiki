@@ -48,16 +48,18 @@ Download both `audit-repo-vX.Y.Z.zip` and `audit-repo-vX.Y.Z.zip.sha256` from [R
 macOS or Linux:
 
 ```bash
-sha256sum --check audit-repo-v1.3.0.zip.sha256
+version=v1.8.1
+sha256sum --check "audit-repo-${version}.zip.sha256"
 mkdir -p "$HOME/.agents/skills"
-unzip audit-repo-v1.3.0.zip -d "$HOME/.agents/skills"
+unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
 ```
 
 Windows PowerShell:
 
 ```powershell
-$archive = "audit-repo-v1.3.0.zip"
-$checksum = "audit-repo-v1.3.0.zip.sha256"
+$version = "v1.8.1"
+$archive = "audit-repo-$version.zip"
+$checksum = "audit-repo-$version.zip.sha256"
 $expected = ((Get-Content $checksum -Raw).Trim() -split "\s+")[0]
 $actual = (Get-FileHash $archive -Algorithm SHA256).Hash
 if ($actual.ToLowerInvariant() -ne $expected.ToLowerInvariant()) {
@@ -88,9 +90,14 @@ Check that these runtime files exist under `$HOME/.agents/skills/audit-repo`:
 
 ```text
 SKILL.md
+README.md
+CHANGELOG.md
+LICENSE
 agents/openai.yaml
+scripts/check_repo.py
 scripts/collect_repo_signals.py
 scripts/compare_repo_signals.py
+references/check-selection.md
 references/rubric.md
 ```
 
