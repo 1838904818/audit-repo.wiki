@@ -85,13 +85,14 @@ Collector exit codes:
 python scripts/check_repo.py [path] [options]
 ```
 
-The runner defaults to `--scan-mode tracked` and `--output-dir audit-repo-results`. It accepts the collector's scope, filter, limit, exclusion, and large-file options. Without a baseline it creates `snapshot.json` and `report.md`. With `--baseline BASELINE` it also creates `comparison.json` and `comparison.sarif`; add `--fail-on-attention` and `--require-comparable` for CI gates. Either gate without a baseline is invalid configuration and returns `2` before managed outputs change.
+The runner defaults to `--scan-mode tracked` and `--output-dir audit-repo-results`. It accepts the collector's scope, filter, limit, exclusion, and large-file options. Without a baseline it creates `snapshot.json` and `report.md`. With `--baseline BASELINE` it also creates `comparison.json` and `comparison.sarif`; add `--baseline-sha256 EXPECTED`, `--fail-on-attention`, and `--require-comparable` for an exact-byte content pin plus CI gates. Either gate without a baseline, or a digest without a baseline, is invalid configuration and returns `2` before managed outputs change.
 
 | Option | Default |
 |---|---|
 | `path` | Current directory |
 | `--output-dir` | `audit-repo-results` |
 | `--baseline` | None |
+| `--baseline-sha256` | None; optional exact-byte SHA-256 for `--baseline` |
 | `--scan-mode` | `tracked` |
 | `--scope-id` | Unset |
 | `--include-path`, `--exclude-path`, `--exclude-dir` | None; repeatable |
@@ -104,12 +105,15 @@ python scripts/check_repo.py /path/to/repo \
   --scan-mode tracked \
   --scope-id acme/widget:whole-repository \
   --baseline /trusted/approved.json \
+  --baseline-sha256 "$EXPECTED_BASELINE_SHA256" \
   --output-dir /outside/repo/audit-results \
   --fail-on-attention \
   --require-comparable
 ```
 
-The runner preflights its four managed output paths before a run. It never recursively removes a directory occupying one of those paths and does not partially delete sibling artifacts when a collision exists. It rejects baseline or GitHub-output aliases and rejects output paths that traverse a symbolic link or Windows reparse point anywhere inside the scanned root or its entire containing Git worktree, including monorepo siblings. Exit code `0` means requested gates passed, `1` means attention or comparability failed a requested gate, and `2` means invalid input or execution/output failure.
+`--baseline-sha256` accepts exactly 64 hexadecimal characters, with uppercase or lowercase allowed and no prefix, surrounding whitespace, or checksum filename. It hashes the raw file bytes, so JSON formatting, byte-order marks, trailing newlines, and LF/CRLF conversion affect the value. The runner reads the baseline once and parses the same verified bytes as strict UTF-8 JSON. Obtain the expected digest independently from maintainer-controlled configuration or a separately verified artifact; calculating it from the same untrusted baseline immediately before the run adds no trust.
+
+The runner preflights its four managed output paths before a run. It never recursively removes a directory occupying one of those paths and does not partially delete sibling artifacts when a collision exists. A malformed digest, digest mismatch, unreadable baseline, or invalid baseline returns `2` before an output directory is created, managed output is cleared, or Action output is appended. It rejects baseline or GitHub-output aliases and rejects output paths that traverse a symbolic link or Windows reparse point anywhere inside the scanned root or its entire containing Git worktree, including monorepo siblings. Exit code `0` means requested gates passed, `1` means attention or comparability failed a requested gate, and `2` means invalid input or execution/output failure. The digest remains optional; valid, unchanged baselines retain the same comparison semantics and results when it is omitted, although v1.10.0 still reads and freezes the baseline before collection.
 
 ## Compare JSON snapshots
 

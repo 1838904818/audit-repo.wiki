@@ -62,6 +62,22 @@ python scripts/compare_repo_signals.py before.json after.json \
 
 The report is written before either gate is evaluated. `--fail-on-attention` returns `1` when attention items exist. `--require-comparable` also returns `1` when limitations mean the pair is not directly comparable; with both options, either condition fails the gate. Exit code `2` remains reserved for invalid input or execution/output errors. Use both gates in CI so a changed scope cannot silently bypass an attention gate.
 
+## Pin the baseline's exact bytes
+
+The one-command runner can verify an independently obtained expected SHA-256 before it parses or compares a baseline:
+
+```bash
+python scripts/check_repo.py /path/to/repo \
+  --baseline /trusted/approved.json \
+  --baseline-sha256 "$EXPECTED_BASELINE_SHA256" \
+  --output-dir /outside/repo/audit-results \
+  --require-comparable --fail-on-attention
+```
+
+The digest covers the exact raw bytes, including JSON whitespace, a byte-order mark, trailing newlines, and newline style. A match proves only that the file has the expected bytes. It does not prove authorship, freshness, review status, safety, or comparability, and it does not replace `--require-comparable`. A baseline and digest both supplied by the same untrusted pull-request checkout—or a digest calculated from that baseline in the same job—are not independent evidence. Obtain the expected digest through maintainer-controlled configuration or a separately verified artifact.
+
+The runner reads the baseline once, checks the digest, parses those same bytes as strict UTF-8 JSON, and keeps the validated object in memory. Digest format errors, mismatch, missing/unreadable input, and invalid snapshots return `2` before output allocation or mutation.
+
 ## Comparability limits
 
 The report sets `summary.comparable` to `false` when:
@@ -91,6 +107,8 @@ Current snapshots still use schema version `1`. Version 1.7.0 added `tool_versio
 v1.9.0 advances scan semantics from 1 to 2 because manifest, lockfile, CI, test, and GitHub Action-reference classification changed. A v1.8.x baseline is therefore intentionally not directly comparable with a v1.9.0 snapshot, even at the same root. Review the classification changes and regenerate the approved baseline before restoring a comparability gate.
 
 v1.9.1 advances scan semantics from 2 to 3 because Windows junctions and other reparse points are now excluded in every scan mode. A v1.9.0 baseline is intentionally not directly comparable with a v1.9.1 snapshot. Review the traversal boundary and regenerate the approved baseline before restoring a comparability gate.
+
+v1.10.0 adds optional exact-byte baseline SHA-256 verification without changing snapshot schema 1 or scan semantics 3. v1.9.1 and v1.10.0 snapshots remain comparable when all recorded collection settings and logical scopes match.
 
 Two legacy snapshots that both lack semantics metadata remain mutually comparable under legacy rules. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the newer scope fields are absent. The former implicit scope value `repository` provides no cross-root equivalence. Generic JSON objects, unsupported versions, malformed structures, duplicate large-file or sensitive-file paths, excessive count values, and non-finite JSON numbers are rejected with exit code `2`.
 

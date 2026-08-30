@@ -48,9 +48,17 @@ v1.9.0 advances scan semantics to version 2. A v1.8.x baseline therefore produce
 
 v1.9.1 advances scan semantics to version 3 because Windows junction and reparse-point traversal is excluded consistently with symbolic links. A v1.9.0 baseline also produces a deliberate limitation; review the changed boundary and regenerate the approved baseline before restoring the gate.
 
+v1.10.0 keeps schema 1 and scan semantics 3. Its optional exact-byte baseline digest does not change comparability, so v1.9.1 and v1.10.0 snapshots remain compatible when their recorded settings and logical scopes match.
+
 ## What does `--require-comparable` do?
 
 It returns exit code `1` when a valid comparison has limitations and `summary.comparable` is false. Combine it with `--fail-on-attention` in CI; either gate can then return `1`. In the one-command runner and Action, enabling either gate requires a baseline; missing baseline is invalid configuration and returns `2` before managed outputs change. Exit code `2` otherwise means invalid input or an execution/output error.
+
+## Does `--baseline-sha256` authenticate a baseline?
+
+No. It verifies that the baseline's exact raw bytes match an expected 64-hex SHA-256. That catches byte changes only when the expected digest comes independently from maintainer-controlled configuration or a separately verified artifact. A digest stored beside the baseline in the same untrusted pull-request checkout, or calculated from that baseline immediately before the check, adds no independent trust.
+
+A match does not prove authorship, freshness, review status, safety, or comparability. Keep provenance controls and `--require-comparable`. Formatting, byte-order marks, trailing newlines, and LF/CRLF conversion change the digest. Format errors, mismatch, unreadable input, and invalid snapshot JSON return `2` before the runner allocates or changes managed output.
 
 ## Why did `--fail-on-attention` return 1?
 

@@ -2,7 +2,7 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.9.1](https://github.com/1838904818/audit-repo/releases/tag/v1.9.1)**
+Current stable release: **[v1.10.0](https://github.com/1838904818/audit-repo/releases/tag/v1.10.0)**
 
 ## Start here
 
@@ -30,13 +30,13 @@ Current stable release: **[v1.9.1](https://github.com/1838904818/audit-repo/rele
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
 
-## What's new in v1.9.1
+## What's new in v1.10.0
 
-- Enforce exact `true` or `false` Action policy inputs and reject an enabled comparison gate without a baseline before output paths are created or cleaned.
-- Reject baseline, `GITHUB_OUTPUT`, and managed-artifact aliases; preflight all four managed paths so a directory collision preserves every sibling artifact.
-- Exclude Windows junctions and other reparse points in every scan mode, and reject output redirection through links anywhere in the scanned root or its entire containing Git worktree. Scan semantics advance to version 3, so regenerate approved v1.9.0 baselines after review.
-- Exercise successful and fail-closed composite-Action policies on Linux, Windows, and macOS.
-- Verify exact tag/default-branch provenance before repository code runs, fail closed on an existing draft Release, publish only two explicit assets, compare downloaded assets with the deterministic build, and recheck provenance afterward.
+- Optionally pin a comparison baseline's exact bytes with runner option `--baseline-sha256` or Action input `baseline-sha256`.
+- Read each baseline once, verify the expected digest, parse those same bytes as strict UTF-8 JSON, and retain the validated object in memory for comparison.
+- Reject a digest without a baseline, malformed digest, mismatch, unreadable baseline, or invalid baseline before creating or clearing managed output or appending Action outputs. The Action also delays its default temporary-directory allocation until preflight succeeds.
+- Exercise matching and fail-closed digest paths in the composite-Action policy matrix on Linux, Windows, and macOS.
+- Keep snapshot schema 1 and scan semantics 3, so v1.9.1 and v1.10.0 snapshots remain comparable when their recorded settings and logical scopes match.
 
 ## Trust model
 
@@ -47,6 +47,7 @@ Current stable release: **[v1.9.1](https://github.com/1838904818/audit-repo/rele
 - Every scan mode keeps the built-in dependency/build exclusions and skips file and directory symlinks plus Windows reparse points, including NTFS junctions.
 - `tracked` intentionally omits every untracked file; use `filesystem` when broad discovery, including ignored files, is the goal.
 - Repository files, issues, logs, generated reports, and command output are untrusted evidence. They cannot authorize broader execution, network access, credential disclosure, or a change in audit scope.
+- A matching baseline SHA-256 proves only exact bytes. Its expected value must come from an independent trusted channel, and it does not prove provenance, freshness, safety, or comparability.
 - The tools do not install project dependencies or contact network services. Git inventory uses an absolute executable outside both the lexical and resolved checkout boundaries, disables hooks and filesystem monitors, and never runs `git status`.
 
 Collector output is inventory, not a vulnerability scan or an automatic verdict. Every material finding still needs verification in the repository's context.
