@@ -50,7 +50,7 @@ python scripts/collect_repo_signals.py /path/to/repo \
 
 `git-visible` and `tracked` require a Git working tree. `git-visible` follows the checkout's effective Git ignore rules, including repository and configured ignore sources; it does not merely parse one `.gitignore` file. `tracked` deliberately omits every untracked file, even when it looks sensitive.
 
-Every mode applies the built-in directory exclusions listed below and skips both file and directory symlinks. An inclusion does not override a built-in or explicit exclusion.
+Every mode applies the built-in directory exclusions listed below and skips file and directory symlinks plus Windows reparse points, including NTFS junctions. An inclusion does not override a built-in or explicit exclusion.
 
 ### Path and directory scope
 
@@ -85,7 +85,7 @@ Collector exit codes:
 python scripts/check_repo.py [path] [options]
 ```
 
-The runner defaults to `--scan-mode tracked` and `--output-dir audit-repo-results`. It accepts the collector's scope, filter, limit, exclusion, and large-file options. Without a baseline it creates `snapshot.json` and `report.md`. With `--baseline BASELINE` it also creates `comparison.json` and `comparison.sarif`; add `--fail-on-attention` and `--require-comparable` for CI gates.
+The runner defaults to `--scan-mode tracked` and `--output-dir audit-repo-results`. It accepts the collector's scope, filter, limit, exclusion, and large-file options. Without a baseline it creates `snapshot.json` and `report.md`. With `--baseline BASELINE` it also creates `comparison.json` and `comparison.sarif`; add `--fail-on-attention` and `--require-comparable` for CI gates. Either gate without a baseline is invalid configuration and returns `2` before managed outputs change.
 
 | Option | Default |
 |---|---|
@@ -109,7 +109,7 @@ python scripts/check_repo.py /path/to/repo \
   --require-comparable
 ```
 
-The runner clears only its four managed output paths before a run. It never recursively removes a directory occupying one of those paths, rejects a baseline that aliases an output, and rejects output paths that traverse a symbolic link inside the audited repository. Exit code `0` means requested gates passed, `1` means attention or comparability failed a requested gate, and `2` means invalid input or execution/output failure.
+The runner preflights its four managed output paths before a run. It never recursively removes a directory occupying one of those paths and does not partially delete sibling artifacts when a collision exists. It rejects baseline or GitHub-output aliases and rejects output paths that traverse a symbolic link or Windows reparse point anywhere inside the scanned root or its entire containing Git worktree, including monorepo siblings. Exit code `0` means requested gates passed, `1` means attention or comparability failed a requested gate, and `2` means invalid input or execution/output failure.
 
 ## Compare JSON snapshots
 
@@ -144,7 +144,7 @@ This maintainer command packages only runtime files and writes a matching SHA-25
 python scripts/package_skill.py --version v1.2.3 --output-dir dist
 ```
 
-The version must resemble `v1.2.3` or `1.2.3`. GitHub Releases verify Python 3.10 and 3.14 on Linux, Windows, and macOS before invoking this command. Regular CI additionally covers every Python minor version from 3.10 through 3.14.
+The version must resemble `v1.2.3` or `1.2.3`. GitHub Releases verify exact tag/default-branch provenance before running repository code, then test Python 3.10 and 3.14 on Linux, Windows, and macOS before packaging. Publishing fails closed on an existing draft, accepts only the exact archive and checksum assets, downloads and compares both assets, and rechecks provenance. Regular CI additionally covers every Python minor version from 3.10 through 3.14.
 
 ## Safety boundaries
 

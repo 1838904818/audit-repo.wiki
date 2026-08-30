@@ -48,7 +48,7 @@ Download both `audit-repo-vX.Y.Z.zip` and `audit-repo-vX.Y.Z.zip.sha256` from [R
 Linux:
 
 ```bash
-version=v1.9.0
+version=v1.9.1
 sha256sum --check "audit-repo-${version}.zip.sha256"
 mkdir -p "$HOME/.agents/skills"
 unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
@@ -57,7 +57,7 @@ unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
 macOS:
 
 ```bash
-version=v1.9.0
+version=v1.9.1
 shasum -a 256 --check "audit-repo-${version}.zip.sha256"
 mkdir -p "$HOME/.agents/skills"
 unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
@@ -66,7 +66,7 @@ unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
 Windows PowerShell:
 
 ```powershell
-$version = "v1.9.0"
+$version = "v1.9.1"
 $archive = "audit-repo-$version.zip"
 $checksum = "audit-repo-$version.zip.sha256"
 $expected = ((Get-Content $checksum -Raw).Trim() -split "\s+")[0]

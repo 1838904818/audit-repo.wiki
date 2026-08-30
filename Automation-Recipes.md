@@ -7,7 +7,7 @@ These recipes assume a verified, version-pinned `audit-repo` checkout is availab
 The shortest GitHub Actions setup uses the repository's composite Action. Pin the released version:
 
 ```yaml
-- uses: 1838904818/audit-repo@v1.9.0
+- uses: 1838904818/audit-repo@v1.9.1
   id: audit
   with:
     scan-mode: tracked
@@ -16,7 +16,7 @@ The shortest GitHub Actions setup uses the repository's composite Action. Pin th
 
 The runner must provide Python 3.10 or newer. CI tests Python 3.10 and 3.14 on Linux, Windows, and macOS, plus Python 3.11 through 3.13 on Linux. The Action does not install project dependencies and starts Python in isolated mode. When `output-dir` is omitted, it creates a unique directory under `RUNNER_TEMP` instead of writing into the audited checkout. It exposes `snapshot`, `report`, `comparison`, `sarif`, `attention-count`, `comparable`, `tool-version`, and `scan-semantics-version` outputs so the calling workflow can publish files, upload SARIF, or record provenance without parsing JSON.
 
-For an approved JSON baseline, add `baseline`, `fail-on-attention: "true"`, and `require-comparable: "true"`. Snapshots are not authenticated, so verify baseline provenance. A pull request must not be allowed to redefine its own approved baseline: obtain it from the protected base branch or another trusted artifact, then scan the proposed checkout. Newline-separated values are accepted by `include-paths`, `exclude-paths`, and `exclude-dirs`.
+For an approved JSON baseline, add `baseline`, `fail-on-attention: "true"`, and `require-comparable: "true"`. Policy inputs accept only the exact strings `true` and `false`; enabling either gate without a non-empty baseline is rejected before the output directory or managed artifacts change. Snapshots are not authenticated, so verify baseline provenance. A pull request must not be allowed to redefine its own approved baseline: obtain it from the protected base branch or another trusted artifact, then scan the proposed checkout. Newline-separated values are accepted by `include-paths`, `exclude-paths`, and `exclude-dirs`.
 
 Scope IDs are unset by default. Set one only when equivalent checkouts at different resolved roots need comparison, and qualify it with the repository or project identity. The legacy value `repository` is treated as unset and cannot authorize cross-root comparison.
 
@@ -35,7 +35,7 @@ python "$AUDIT_REPO/scripts/check_repo.py" . \
 
 Add `--baseline approved.json --fail-on-attention --require-comparable` for a gated comparison. The runner writes `snapshot.json`, `report.md`, and, for comparisons, both `comparison.json` and `comparison.sarif`.
 
-The runner removes only these four managed paths before a new run. Other entries in the output directory are preserved; a directory occupying a managed path causes exit code `2` and is never removed recursively. Output paths that traverse a symbolic link inside the audited repository are rejected before any managed output is removed.
+The runner preflights all four managed paths before a new run. Other entries in the output directory are preserved; a directory occupying one managed path causes exit code `2` without deleting any sibling artifact. Output paths that traverse a symbolic link or Windows reparse point anywhere inside the scanned root or its entire containing Git worktree are rejected before managed output is removed. In Action mode, `GITHUB_OUTPUT` must not equal or alias the baseline or a managed artifact.
 
 ## Export SARIF directly
 
@@ -109,6 +109,8 @@ python "$AUDIT_REPO/scripts/compare_repo_signals.py" \
 Create the approved baseline with the same `.audit/*` exclusion before committing it under `.audit/`; this keeps the baseline from becoming part of its own scan. In pull-request automation, load that file from the protected base ref rather than trusting the proposed checkout's copy. Exit code `1` means at least one requested gate failed: attention is required or the comparison is not directly comparable. Exit code `2` means the input was invalid or execution/output failed. Upload the report from `$RUNNER_TEMP` even on failure so the limitation or attention message remains available.
 
 v1.9.0 advances scan semantics to version 2. Snapshots produced by v1.8.x intentionally compare with a limitation, even at the same root. Review the new classification rules and regenerate the approved baseline before re-enabling `--require-comparable`.
+
+v1.9.1 advances scan semantics to version 3 because Windows reparse-point traversal is now excluded consistently with symbolic links. A v1.9.0 baseline therefore also produces a deliberate limitation; review the boundary change and regenerate it before restoring the gate.
 
 ## Compare a release branch with main
 

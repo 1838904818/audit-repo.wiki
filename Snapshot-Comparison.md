@@ -90,6 +90,8 @@ Current snapshots still use schema version `1`. Version 1.7.0 added `tool_versio
 
 v1.9.0 advances scan semantics from 1 to 2 because manifest, lockfile, CI, test, and GitHub Action-reference classification changed. A v1.8.x baseline is therefore intentionally not directly comparable with a v1.9.0 snapshot, even at the same root. Review the classification changes and regenerate the approved baseline before restoring a comparability gate.
 
+v1.9.1 advances scan semantics from 2 to 3 because Windows junctions and other reparse points are now excluded in every scan mode. A v1.9.0 baseline is intentionally not directly comparable with a v1.9.1 snapshot. Review the traversal boundary and regenerate the approved baseline before restoring a comparability gate.
+
 Two legacy snapshots that both lack semantics metadata remain mutually comparable under legacy rules. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the newer scope fields are absent. The former implicit scope value `repository` provides no cross-root equivalence. Generic JSON objects, unsupported versions, malformed structures, duplicate large-file or sensitive-file paths, excessive count values, and non-finite JSON numbers are rejected with exit code `2`.
 
 Comparability describes the scope information recorded in the snapshots. Effective global Git ignore configuration is not fingerprinted, so repeat `git-visible` comparisons must still use the same Git configuration. Incrementing the scan-semantics version is a maintained compatibility signal, not a byte-for-byte fingerprint of every collector rule.

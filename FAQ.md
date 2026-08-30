@@ -16,11 +16,11 @@ No. It inventories repository signals and guides a context-aware audit. A filena
 
 ## Why is worktree cleanliness `unknown`?
 
-v1.9.0 deliberately does not run `git status` or broader repository-aware status machinery, so `git.working_tree` is always `unknown`. This is a safety boundary, not evidence that the checkout is clean or dirty. Store generated output outside the scan root so it does not become part of filesystem inventory.
+Current releases deliberately do not run `git status` or broader repository-aware status machinery, so `git.working_tree` is always `unknown`. This is a safety boundary, not evidence that the checkout is clean or dirty. Store generated output outside the scan root so it does not become part of filesystem inventory.
 
 ## Why are some directories missing?
 
-Common dependency, cache, virtual environment, coverage, and build directories are skipped in every scan mode. File and directory symlinks are not followed. Extra names supplied through `--exclude-dir` and paths matched by `--exclude-path` are also skipped. An inclusion glob never overrides an exclusion.
+Common dependency, cache, virtual environment, coverage, and build directories are skipped in every scan mode. File and directory symlinks and Windows reparse points are not followed. Extra names supplied through `--exclude-dir` and paths matched by `--exclude-path` are also skipped. An inclusion glob never overrides an exclusion.
 
 The selected scan mode also matters: `tracked` omits every untracked file, while `git-visible` omits ignored untracked files. Use `filesystem` for the broadest discovery of reachable files present on disk. Enumeration errors, paths becoming unavailable during analysis, and Git-enumerated paths missing from the worktree are recorded as incomplete-scan reasons.
 
@@ -46,9 +46,11 @@ Comparability checks cover the configuration recorded in each snapshot. New snap
 
 v1.9.0 advances scan semantics to version 2. A v1.8.x baseline therefore produces a deliberate limitation even at the same root. Review the classification changes and regenerate the approved baseline before restoring `--require-comparable`.
 
+v1.9.1 advances scan semantics to version 3 because Windows junction and reparse-point traversal is excluded consistently with symbolic links. A v1.9.0 baseline also produces a deliberate limitation; review the changed boundary and regenerate the approved baseline before restoring the gate.
+
 ## What does `--require-comparable` do?
 
-It returns exit code `1` when a valid comparison has limitations and `summary.comparable` is false. Combine it with `--fail-on-attention` in CI; either gate can then return `1`. Exit code `2` still means invalid input or an execution/output error.
+It returns exit code `1` when a valid comparison has limitations and `summary.comparable` is false. Combine it with `--fail-on-attention` in CI; either gate can then return `1`. In the one-command runner and Action, enabling either gate requires a baseline; missing baseline is invalid configuration and returns `2` before managed outputs change. Exit code `2` otherwise means invalid input or an execution/output error.
 
 ## Why did `--fail-on-attention` return 1?
 
