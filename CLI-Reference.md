@@ -18,7 +18,7 @@ python scripts/collect_repo_signals.py [path] [options]
 | `--exclude-path GLOB` | none | Exclude matching root-relative paths; repeat for multiple globs. Exclusions win. |
 | `--scope-id ID` | none | Record a project-qualified logical scope assertion for equivalent checkouts at different roots. |
 | `--max-files N` | `50000` | Stop after scanning N files; must be positive. |
-| `--exclude-dir NAME` | none | Ignore this directory name anywhere in the tree. Repeat for multiple names. |
+| `--exclude-dir NAME` | none | Ignore this single directory name anywhere in the tree, case-insensitively. Repeat for multiple names. |
 | `--large-file-mib MIB` | `5` | Set the positive, finite large-file threshold; files equal to the threshold count. |
 | `--output PATH` | stdout | Create or overwrite a UTF-8 output file. |
 
@@ -58,7 +58,7 @@ Every mode applies the built-in directory exclusions listed below and skips file
 
 `--scope-id` is a 1-200-character logical name with non-whitespace content and no control characters. It is unset by default and does not change which files are scanned. Use the same project-qualified ID only when two different absolute checkout roots truly represent the same repository and logical scope. Do not reuse IDs across projects or packages. The legacy implicit value `repository` is treated as unset and cannot authorize a cross-root comparison.
 
-When a valid option value itself begins with `-`, join it to the option with `=` so the command-line parser cannot reinterpret it as another option. For example, use `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=-cache`. Quote glob tokens so the shell does not expand them. For a positional repository path beginning with `-`, terminate option parsing first, for example `python scripts/collect_repo_signals.py --format=json -- -repository`. The v1.10.1 runner and composite Action use joined `--option=value` tokens for option values and place the positional repository path after `--`.
+When a valid option value itself begins with `-`, join it to the option with `=` so the command-line parser cannot reinterpret it as another option. For example, use `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`. Quote glob tokens so the shell does not expand them. For a positional repository path beginning with `-`, terminate option parsing first, for example `python scripts/collect_repo_signals.py --format=json -- -repository`. v1.10.1 introduced joined `--option=value` forwarding in the runner and composite Action and placed the positional repository path after `--`; v1.10.2 retains that behavior.
 
 The collector reports:
 
@@ -70,7 +70,7 @@ The collector reports:
 
 Default directory exclusions are `.git`, `.hg`, `.svn`, `.cache`, `.idea`, `.next`, `.tox`, `.venv`, `.vscode`, `__pycache__`, `build`, `coverage`, `dist`, `node_modules`, `target`, `vendor`, and `venv`. They apply in all scan modes.
 
-`--exclude-dir` is a case-insensitive directory-name match, not a glob or relative path. For example, `--exclude-dir generated` skips every directory named `generated` below the scan root.
+`--exclude-dir` is a case-insensitive directory-name match, not a glob or relative path. Each value must be one non-empty name. Whitespace-only values, `/`, `\`, the exact dot segments `.` and `..`, and control characters are rejected. For example, `--exclude-dir generated` skips every directory named `generated` below the scan root, while the valid leading-hyphen name `--cache` must be passed as `--exclude-dir=--cache`.
 
 Reporting uses bounded heuristics: language totals are file counts rather than lines of code; work markers are counted only in non-test, non-sensitive files with known text suffixes and size at most 1,000,000 bytes; Markdown large-file output contains at most the 20 largest matches while JSON retains the complete scanned inventory; and example lists may be capped. Treat absence from a capped human-readable list as uncertainty, not proof of absence.
 
@@ -117,9 +117,13 @@ python scripts/check_repo.py /path/to/repo \
 
 The runner preflights its four managed output paths before a run. It never recursively removes a directory occupying one of those paths and does not partially delete sibling artifacts when a collision exists. A malformed digest, digest mismatch, unreadable baseline, or invalid baseline returns `2` before an output directory is created, managed output is cleared, or Action output is appended. It rejects baseline or GitHub-output aliases and rejects output paths that traverse a symbolic link or Windows reparse point anywhere inside the scanned root or its entire containing Git worktree, including monorepo siblings.
 
-In v1.10.1, the runner and collector share collection-option and target validation. A non-positive file limit, non-finite/non-positive or overflowing large-file threshold, invalid include/exclude glob, invalid scope ID, missing scan root, or Git-based scan of a non-Git directory returns `2` before the runner allocates its default Action temporary directory, creates or clears managed output, or appends GitHub Action output. Prior reports therefore survive these preflight rejections. This guarantee is intentionally limited to preflight: a later collector or output failure can occur after stale managed files have been cleared.
+v1.10.1 introduced shared collection-option and target validation in the runner and collector. A non-positive file limit, non-finite/non-positive or overflowing large-file threshold, invalid include/exclude glob, invalid scope ID, missing scan root, or Git-based scan of a non-Git directory returns `2` before the runner allocates its default Action temporary directory, creates or clears managed output, or appends GitHub Action output.
+
+v1.10.2 extends that same side-effect-free preflight to excluded directory names. The collector also rejects an invalid name before overwriting its requested output file. Prior reports and Action state therefore survive these preflight rejections. This guarantee is intentionally limited to preflight: a later collector or output failure can occur after stale managed files have been cleared.
 
 After successful preflight and managed-output cleanup, the runner captures the collector's JSON stdout as bytes, validates those exact bytes as a supported strict UTF-8 snapshot, and writes the same bytes to `snapshot.json`. A nonzero collector status is normalized to runner exit code `2`, distinct from exit code `1` policy-gate results. Exit code `0` means requested gates passed, `1` means attention or comparability failed a requested gate, and `2` means invalid input or execution/output failure. The digest added in v1.10.0 remains optional; valid, unchanged baselines retain the same comparison semantics and results when it is omitted, and the baseline is still read and frozen before collection.
+
+v1.10.2 keeps snapshot schema 1 and scan semantics 3. Cross-version comparison remains valid only when both snapshots record identical settings that v1.10.2 still accepts; review and replace any newly rejected legacy directory exclusion before collecting a new approved baseline and current snapshot with the same accepted setting.
 
 ## Compare JSON snapshots
 

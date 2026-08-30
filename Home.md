@@ -2,7 +2,9 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.10.1](https://github.com/1838904818/audit-repo/releases/tag/v1.10.1)**
+Current stable release: **[v1.10.2](https://github.com/1838904818/audit-repo/releases/tag/v1.10.2)**
+
+The release targets commit [`28991974`](https://github.com/1838904818/audit-repo/commit/28991974b0476adf90a5977411e69d6a16f57b33). The published `audit-repo-v1.10.2.zip` SHA-256 is `984b9bf87a6a79dea79b7bab10d5392cdd9d4502c4825fa8fa275f109e8ff04f`.
 
 ## Start here
 
@@ -30,7 +32,14 @@ Current stable release: **[v1.10.1](https://github.com/1838904818/audit-repo/rel
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
 
-## What's new in v1.10.1
+## What's new in v1.10.2
+
+- `--exclude-dir` values are now validated as single, non-empty directory names. Whitespace-only values, `/`, `\`, the exact dot segments `.` and `..`, and control characters are rejected.
+- The collector entry points and one-command runner share this validation. An invalid excluded-directory name returns `2` before managed output is created or cleared, an Action temporary result directory is allocated, or GitHub Action output is appended, so prior evidence survives the rejected preflight.
+- Matching remains case-insensitive. A leading `-` remains valid, but CLI callers must join it to the option, for example `--exclude-dir=--cache`; the composite Action forwards it safely.
+- Snapshot schema 1 and scan semantics 3 are unchanged. Cross-version comparison remains valid only when both snapshots use identical settings that v1.10.2 still accepts. Review and replace any newly rejected legacy exclusion before collecting a new baseline and current snapshot with the same accepted setting.
+
+## v1.10.1 history
 
 - The runner and collector now share validation for file limits, finite positive large-file thresholds, path globs, scope IDs, scan-root availability, and Git-working-tree eligibility. The runner completes these checks before creating or clearing managed output, allocating the Action's default temporary directory, or appending Action outputs.
 - A request rejected by that shared preflight returns `2` while preserving prior managed reports and GitHub Action output. After preflight, the runner clears stale managed files, captures the collector's JSON stdout, strictly parses those bytes, and writes the same bytes to `snapshot.json`.

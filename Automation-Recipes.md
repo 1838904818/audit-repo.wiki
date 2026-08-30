@@ -7,7 +7,7 @@ These recipes assume a verified, version-pinned `audit-repo` checkout is availab
 The shortest GitHub Actions setup uses the repository's composite Action. Pin the released version:
 
 ```yaml
-- uses: 1838904818/audit-repo@v1.10.1
+- uses: 1838904818/audit-repo@v1.10.2
   id: audit
   with:
     scan-mode: tracked
@@ -26,7 +26,7 @@ For an approved JSON baseline, add `baseline`, an independently managed `baselin
   run: |
     [[ "$EXPECTED_BASELINE_SHA256" =~ ^[0-9A-Fa-f]{64}$ ]] || exit 2
 
-- uses: 1838904818/audit-repo@v1.10.1
+- uses: 1838904818/audit-repo@v1.10.2
   with:
     baseline: .audit/approved-audit.json
     baseline-sha256: ${{ vars.AUDIT_BASELINE_SHA256 }}
@@ -39,6 +39,8 @@ For an approved JSON baseline, add `baseline`, an independently managed `baselin
 ```
 
 Policy inputs accept only the exact strings `true` and `false`; enabling either gate without a non-empty baseline is rejected before the output directory or managed artifacts change. The digest covers exact raw bytes and is meaningful only when its expected value comes from maintainer-controlled settings or another channel independent of the baseline. A digest calculated from the same untrusted baseline in the job does not authenticate it. A match does not prove authorship, freshness, review status, safety, or comparability, so keep provenance verification and `require-comparable`. Newline-separated values are accepted by `include-paths`, `exclude-paths`, and `exclude-dirs`.
+
+Each non-empty `exclude-dirs` line must be one directory name, not a path. Empty Action-input lines are ignored, but whitespace-only values, `/` or `\` path separators, `.` and `..`, and control characters are rejected. Matching remains case-insensitive. A leading hyphen is valid; the Action and CLI forward it as one token such as `--exclude-dir=--cache` so it cannot be parsed as another option.
 
 Scope IDs are unset by default. Set one only when equivalent checkouts at different resolved roots need comparison, and qualify it with the repository or project identity. The legacy value `repository` is treated as unset and cannot authorize cross-root comparison.
 
@@ -57,7 +59,7 @@ python "$AUDIT_REPO/scripts/check_repo.py" . \
 
 Add `--baseline approved.json --baseline-sha256 "$EXPECTED_BASELINE_SHA256" --fail-on-attention --require-comparable` for a digest-pinned gated comparison. The runner writes `snapshot.json`, `report.md`, and, for comparisons, both `comparison.json` and `comparison.sarif`.
 
-The runner and collector share validation for file limits, large-file thresholds, include/exclude globs, scope IDs, scan-root availability, and Git-mode worktree eligibility. The runner completes that shared preflight before it creates or clears managed output or appends Action outputs, so a rejected request preserves existing reports and `GITHUB_OUTPUT`. The Action and runner forward string values as single `--option=value` tokens, with `--` before the scan root, so a valid value beginning with `-` is not reinterpreted as another option.
+The runner and collector share validation for file limits, large-file thresholds, include/exclude globs, excluded directory names, scope IDs, scan-root availability, and Git-mode worktree eligibility. The runner completes that shared preflight before it creates or clears managed output or appends Action outputs, so an invalid exclusion exits with status `2` while existing reports and `GITHUB_OUTPUT` remain unchanged. The three-platform composite-Action matrix covers both an existing explicit output directory and omitted `output-dir`: it checks byte-for-byte preservation and verifies that the default path allocates no temporary results, while all public Action outputs remain empty.
 
 The runner also preflights all four managed paths before a new run. Other entries in the output directory are preserved; a directory occupying one managed path causes exit code `2` without deleting any sibling artifact. Baseline digest/parse failures occur before output allocation or mutation, and the Action does not allocate its unique default directory until that preflight succeeds. Output paths that traverse a symbolic link or Windows reparse point anywhere inside the scanned root or its entire containing Git worktree are rejected before managed output is removed. In Action mode, `GITHUB_OUTPUT` must not equal or alias the baseline or a managed artifact.
 
@@ -108,6 +110,7 @@ python "$AUDIT_REPO/scripts/collect_repo_signals.py" . \
   --max-files 100000 \
   --exclude-dir generated \
   --exclude-dir test-fixtures \
+  --exclude-dir=--cache \
   --large-file-mib 10 \
   --output "$RUNNER_TEMP/current-audit.json"
 ```
@@ -141,6 +144,8 @@ v1.9.0 advances scan semantics to version 2. Snapshots produced by v1.8.x intent
 v1.9.1 advances scan semantics to version 3 because Windows reparse-point traversal is now excluded consistently with symbolic links. A v1.9.0 baseline therefore also produces a deliberate limitation; review the boundary change and regenerate it before restoring the gate.
 
 v1.10.0 adds the optional digest pin. v1.10.1 adds shared fail-closed collection preflight and safer argument forwarding without changing snapshot schema 1 or scan semantics 3. Existing v1.9.1 and v1.10.0 baselines remain compatible when all other settings and logical scope match.
+
+v1.10.2 validates excluded directory names without changing snapshot schema 1 or scan semantics 3. Snapshots made with identical settings that v1.10.2 still accepts remain comparable; review and replace a newly rejected legacy exclusion before collecting its next comparison snapshot.
 
 ## Compare a release branch with main
 

@@ -20,11 +20,11 @@ Current releases deliberately do not run `git status` or broader repository-awar
 
 ## Does preflight make collection an atomic snapshot?
 
-No. v1.10.1 validates collection settings, the scan root, and Git-working-tree eligibility before changing managed output, but the subsequent scan still performs multiple filesystem operations. A concurrent process can replace a path after an earlier link, identity, or size observation. Run against a quiescent checkout without concurrent untrusted writers, or use an isolated checkout when that cannot be guaranteed.
+No. v1.10.1 introduced validation of collection settings, the scan root, and Git-working-tree eligibility before changing managed output, and v1.10.2 extends that preflight to excluded directory names. The subsequent scan still performs multiple filesystem operations. A concurrent process can replace a path after an earlier link, identity, or size observation. Run against a quiescent checkout without concurrent untrusted writers, or use an isolated checkout when that cannot be guaranteed.
 
 ## Why are some directories missing?
 
-Common dependency, cache, virtual environment, coverage, and build directories are skipped in every scan mode. File and directory symlinks and Windows reparse points are not followed. Extra names supplied through `--exclude-dir` and paths matched by `--exclude-path` are also skipped. An inclusion glob never overrides an exclusion.
+Common dependency, cache, virtual environment, coverage, and build directories are skipped in every scan mode. File and directory symlinks and Windows reparse points are not followed. Extra names supplied through `--exclude-dir` and paths matched by `--exclude-path` are also skipped. An inclusion glob never overrides an exclusion. An extra directory exclusion is one non-empty name, matched case-insensitively; whitespace-only values, `/`, `\`, `.`, `..`, and control characters are rejected. Pass a valid leading-hyphen name with joined syntax such as `--exclude-dir=--cache`.
 
 The selected scan mode also matters: `tracked` omits every untracked file, while `git-visible` omits ignored untracked files. Use `filesystem` for the broadest discovery of reachable files present on disk. Enumeration errors, paths becoming unavailable during analysis, and Git-enumerated paths missing from the worktree are recorded as incomplete-scan reasons.
 
@@ -56,6 +56,8 @@ v1.10.0 keeps schema 1 and scan semantics 3. Its optional exact-byte baseline di
 
 v1.10.1 also keeps schema 1 and scan semantics 3. Its changes affect preflight timing, argument forwarding, and the recorded collector version rather than valid scan signals, so v1.9.1, v1.10.0, and v1.10.1 snapshots remain compatible under the same settings-and-scope conditions.
 
+v1.10.2 keeps schema 1 and scan semantics 3 while rejecting ambiguous legacy directory-exclusion values. Cross-version compatibility therefore applies only when both snapshots use identical settings that v1.10.2 still accepts. Review and replace a newly rejected legacy exclusion, then collect a new approved baseline and current snapshot with the same accepted setting.
+
 ## What does `--require-comparable` do?
 
 It returns exit code `1` when a valid comparison has limitations and `summary.comparable` is false. Combine it with `--fail-on-attention` in CI; either gate can then return `1`. In the one-command runner and Action, enabling either gate requires a baseline; missing baseline is invalid configuration and returns `2` before managed outputs change. Exit code `2` otherwise means invalid input or an execution/output error.
@@ -70,15 +72,15 @@ A match does not prove authorship, freshness, review status, safety, or comparab
 
 The comparison completed successfully but found a change requiring review. Read the generated report. Exit code `2` instead indicates invalid input or an execution/output error.
 
-## Why did an invalid v1.10.1 run leave my previous reports unchanged?
+## Why did an invalid v1.10.1 or v1.10.2 run leave my previous reports unchanged?
 
-That is the fail-closed preflight contract. The runner and collector share validation for limits, large-file thresholds, path globs, scope IDs, scan-root availability, and Git-mode eligibility. If one of those checks fails, the runner returns `2` before creating or clearing managed output, allocating the Action's default temporary directory, or appending Action outputs. After preflight succeeds, stale managed files are cleared before collection; a later collector or write failure is therefore outside this preservation guarantee.
+That is the fail-closed preflight contract introduced in v1.10.1. The runner and collector share validation for limits, large-file thresholds, path globs, scope IDs, scan-root availability, and Git-mode eligibility. v1.10.2 adds excluded directory names to the same preflight. If one of those checks fails, the runner returns `2` before creating or clearing managed output, allocating the Action's default temporary directory, or appending Action outputs. After preflight succeeds, stale managed files are cleared before collection; a later collector or write failure is therefore outside this preservation guarantee.
 
 The runner captures the collector's JSON stdout, strictly parses those bytes, and writes the same bytes to `snapshot.json` after cleanup. A nonzero collector status becomes runner exit code `2`; exit code `1` remains reserved for requested policy gates.
 
 ## How do I pass a valid value that begins with `-`?
 
-Use a joined token such as `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=-cache`; a separate token may be parsed as another option. Quote globs to prevent shell expansion. For a positional repository path beginning with `-`, use `--` before the path. The v1.10.1 composite Action constructs joined tokens for option values and places its positional repository path after `--`.
+Use a joined token such as `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`; a separate token may be parsed as another option. Quote globs to prevent shell expansion. For a positional repository path beginning with `-`, use `--` before the path. The joined forwarding and positional `--` boundary were introduced in v1.10.1 and remain in v1.10.2; the composite Action constructs these tokens safely.
 
 ## Can I use the scripts without Codex?
 

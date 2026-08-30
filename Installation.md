@@ -45,10 +45,12 @@ git -C "$HOME/.agents/skills/audit-repo" pull --ff-only
 
 Download both `audit-repo-vX.Y.Z.zip` and `audit-repo-vX.Y.Z.zip.sha256` from [Releases](https://github.com/1838904818/audit-repo/releases). Verify before extracting.
 
+The current [v1.10.2 release](https://github.com/1838904818/audit-repo/releases/tag/v1.10.2) targets commit [`28991974`](https://github.com/1838904818/audit-repo/commit/28991974b0476adf90a5977411e69d6a16f57b33). Its `audit-repo-v1.10.2.zip` SHA-256 is `984b9bf87a6a79dea79b7bab10d5392cdd9d4502c4825fa8fa275f109e8ff04f`; compare this value with the downloaded checksum file as well as verifying the archive itself.
+
 Linux:
 
 ```bash
-version=v1.10.1
+version=v1.10.2
 sha256sum --check "audit-repo-${version}.zip.sha256"
 mkdir -p "$HOME/.agents/skills"
 unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
@@ -57,7 +59,7 @@ unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
 macOS:
 
 ```bash
-version=v1.10.1
+version=v1.10.2
 shasum -a 256 --check "audit-repo-${version}.zip.sha256"
 mkdir -p "$HOME/.agents/skills"
 unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
@@ -66,7 +68,7 @@ unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
 Windows PowerShell:
 
 ```powershell
-$version = "v1.10.1"
+$version = "v1.10.2"
 $archive = "audit-repo-$version.zip"
 $checksum = "audit-repo-$version.zip.sha256"
 $expected = ((Get-Content $checksum -Raw).Trim() -split "\s+")[0]
