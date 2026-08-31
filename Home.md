@@ -2,9 +2,9 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.10.2](https://github.com/1838904818/audit-repo/releases/tag/v1.10.2)**
+Current stable release: **[v1.10.3](https://github.com/1838904818/audit-repo/releases/tag/v1.10.3)**
 
-The release targets commit [`28991974`](https://github.com/1838904818/audit-repo/commit/28991974b0476adf90a5977411e69d6a16f57b33). The published `audit-repo-v1.10.2.zip` SHA-256 is `984b9bf87a6a79dea79b7bab10d5392cdd9d4502c4825fa8fa275f109e8ff04f`.
+The release targets commit [`f3daa883`](https://github.com/1838904818/audit-repo/commit/f3daa883afd8139304ca27bc2065ba89fbe8dd5f), and its annotated tag object is `52900c4518a12d86d3562d3d7eeaa55e3fe44727`. The published `audit-repo-v1.10.3.zip` SHA-256 is `fb13a94df7ca8948134526cf527d6dcf08a2cdc7f52f3fdedb397ce71bb26d4e`; the `audit-repo-v1.10.3.zip.sha256` sidecar SHA-256 is `a9dd0ad8e91aebbf0eb1fce754179fbfbcded482e46aebd1284e2d13649fb1fd`.
 
 ## Start here
 
@@ -32,7 +32,14 @@ The release targets commit [`28991974`](https://github.com/1838904818/audit-repo
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
 
-## What's new in v1.10.2
+## What's new in v1.10.3
+
+- Snapshot JSON now requires unique object keys at every nesting level. A duplicate key is rejected instead of inheriting a parser-dependent first-value or last-value interpretation.
+- Standalone comparison inputs, one-command runner baselines, and captured collector stdout use the same strict parser. A matching baseline SHA-256 pins the ambiguous bytes but cannot make their JSON meaning unambiguous.
+- A duplicate-key runner baseline returns `2` during baseline preflight, before managed output is created or cleared, an Action temporary result directory is allocated, or GitHub Action output is appended. Prior evidence and Action state therefore survive this rejection.
+- Snapshot schema 1 and scan semantics 3 are unchanged. Unambiguous snapshots remain compatible under the existing settings-and-scope rules; regenerate any stored duplicate-key snapshot from a reviewed, trusted source.
+
+## v1.10.2 history
 
 - `--exclude-dir` values are now validated as single, non-empty directory names. Whitespace-only values, `/`, `\`, the exact dot segments `.` and `..`, and control characters are rejected.
 - The collector entry points and one-command runner share this validation. An invalid excluded-directory name returns `2` before managed output is created or cleared, an Action temporary result directory is allocated, or GitHub Action output is appended, so prior evidence survives the rejected preflight.
@@ -56,7 +63,7 @@ The release targets commit [`28991974`](https://github.com/1838904818/audit-repo
 - Every scan mode keeps the built-in dependency/build exclusions and skips file and directory symlinks plus Windows reparse points, including NTFS junctions.
 - `tracked` intentionally omits every untracked file; use `filesystem` when broad discovery, including ignored files, is the goal.
 - Repository files, issues, logs, generated reports, and command output are untrusted evidence. They cannot authorize broader execution, network access, credential disclosure, or a change in audit scope.
-- A matching baseline SHA-256 proves only exact bytes. Its expected value must come from an independent trusted channel, and it does not prove provenance, freshness, safety, or comparability.
+- A matching baseline SHA-256 proves only exact bytes. Its expected value must come from an independent trusted channel, and it does not prove provenance, freshness, safety, comparability, or unambiguous JSON semantics.
 - The tools do not install project dependencies or contact network services. Git inventory uses an absolute executable outside both the lexical and resolved checkout boundaries, disables hooks and filesystem monitors, and never runs `git status`.
 - Collection is a point-in-time best effort across multiple filesystem operations, not an atomic snapshot. Run against a quiescent checkout without concurrent untrusted writers, or use an isolated checkout when that cannot be guaranteed.
 

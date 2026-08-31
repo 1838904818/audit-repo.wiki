@@ -74,7 +74,7 @@ python scripts/check_repo.py /path/to/repo \
   --require-comparable --fail-on-attention
 ```
 
-The digest covers the exact raw bytes, including JSON whitespace, a byte-order mark, trailing newlines, and newline style. A match proves only that the file has the expected bytes. It does not prove authorship, freshness, review status, safety, or comparability, and it does not replace `--require-comparable`. A baseline and digest both supplied by the same untrusted pull-request checkout—or a digest calculated from that baseline in the same job—are not independent evidence. Obtain the expected digest through maintainer-controlled configuration or a separately verified artifact.
+The digest covers the exact raw bytes, including JSON whitespace, a byte-order mark, trailing newlines, and newline style. A match proves only that the file has the expected bytes. It does not prove authorship, freshness, review status, safety, comparability, or unambiguous JSON semantics, and it does not replace `--require-comparable`. A baseline and digest both supplied by the same untrusted pull-request checkout—or a digest calculated from that baseline in the same job—are not independent evidence. Obtain the expected digest through maintainer-controlled configuration or a separately verified artifact.
 
 The runner reads the baseline once, checks the digest, parses those same bytes as strict UTF-8 JSON, and keeps the validated object in memory. Digest format errors, mismatch, missing/unreadable input, and invalid snapshots return `2` before output allocation or mutation.
 
@@ -84,7 +84,9 @@ v1.10.1 introduced shared collection-option, scan-root, and Git-working-tree pre
 
 v1.10.2 extends that same preflight to `--exclude-dir`. Each exclusion must be one non-empty directory name; whitespace-only values, `/`, `\`, the exact dot segments `.` and `..`, and control characters are rejected. Matching remains case-insensitive, and a leading `-` remains valid when joined to the option, for example `--exclude-dir=--cache`. Existing managed reports and Action state survive these preflight failures; failures after preflight are outside that guarantee.
 
-Once preflight succeeds, the runner clears stale managed files, captures the collector's JSON stdout as bytes, strictly parses those exact bytes, and writes the same bytes to `snapshot.json`. This eliminates a write-then-reopen parse step and binds the comparison object and `snapshot.json` to the same captured bytes, but it does not make repository collection atomic; keep concurrent untrusted writers out of the checkout.
+v1.10.3 requires unique JSON object keys at every nesting level. Standalone comparison inputs, runner baselines, and captured collector stdout use the same strict parser, so no entry point silently chooses first-value or last-value semantics. A duplicate-key runner baseline returns `2` before output creation or cleanup, default Action temporary-directory allocation, or GitHub Action output; a matching digest does not bypass that rejection.
+
+Once preflight succeeds, the runner clears stale managed files, captures the collector's JSON stdout as bytes, strictly parses those exact bytes, and writes the same bytes to `snapshot.json`. This eliminates a write-then-reopen parse step and binds the comparison object and `snapshot.json` to the same captured bytes. Collector stdout is parsed after cleanup, so a duplicate-key or other invalid collector result remains a later failure outside the prior-output preservation guarantee. Collection is still not atomic; keep concurrent untrusted writers out of the checkout.
 
 ## Comparability limits
 
@@ -122,7 +124,9 @@ v1.10.1 centralizes collection preflight and hardens argument forwarding without
 
 v1.10.2 validates excluded directory names without changing snapshot schema 1 or scan semantics 3. Compatibility is limited to snapshots whose recorded settings are identical and still accepted by v1.10.2. Review and replace any newly rejected legacy exclusion, then collect a new approved baseline and current snapshot with the same accepted setting before restoring a comparability gate.
 
-Two legacy snapshots that both lack semantics metadata remain mutually comparable under legacy rules. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the newer scope fields are absent. The former implicit scope value `repository` provides no cross-root equivalence. Generic JSON objects, unsupported versions, malformed structures, duplicate large-file or sensitive-file paths, excessive count values, and non-finite JSON numbers are rejected with exit code `2`.
+v1.10.3 rejects duplicate JSON object keys at every nesting level without changing snapshot schema 1 or scan semantics 3. Unambiguous snapshots remain compatible under the existing accepted settings-and-scope rules. Any stored snapshot containing duplicate object keys is invalid and must be regenerated from a reviewed, trusted source before comparison.
+
+Two legacy snapshots that both lack semantics metadata remain mutually comparable under legacy rules. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the newer scope fields are absent. The former implicit scope value `repository` provides no cross-root equivalence. Generic JSON objects, unsupported versions, malformed structures, duplicate object keys at any depth, duplicate large-file or sensitive-file paths, excessive count values, and non-finite JSON numbers are rejected with exit code `2`.
 
 Comparability describes the scope information recorded in the snapshots. Effective global Git ignore configuration is not fingerprinted, so repeat `git-visible` comparisons must still use the same Git configuration. Incrementing the scan-semantics version is a maintained compatibility signal, not a byte-for-byte fingerprint of every collector rule.
 

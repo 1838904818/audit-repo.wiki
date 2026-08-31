@@ -2,12 +2,14 @@
 
 These recipes assume a verified, version-pinned `audit-repo` checkout is available. Avoid downloading an unpinned branch during a trusted CI job.
 
+The current release is [v1.10.3](https://github.com/1838904818/audit-repo/releases/tag/v1.10.3), published from main commit [`f3daa883afd8139304ca27bc2065ba89fbe8dd5f`](https://github.com/1838904818/audit-repo/commit/f3daa883afd8139304ca27bc2065ba89fbe8dd5f). The v1.10.3 ZIP SHA-256 is `fb13a94df7ca8948134526cf527d6dcf08a2cdc7f52f3fdedb397ce71bb26d4e`; verify the downloaded archive before extraction.
+
 ## Use the GitHub Action
 
 The shortest GitHub Actions setup uses the repository's composite Action. Pin the released version:
 
 ```yaml
-- uses: 1838904818/audit-repo@v1.10.2
+- uses: 1838904818/audit-repo@v1.10.3
   id: audit
   with:
     scan-mode: tracked
@@ -26,7 +28,7 @@ For an approved JSON baseline, add `baseline`, an independently managed `baselin
   run: |
     [[ "$EXPECTED_BASELINE_SHA256" =~ ^[0-9A-Fa-f]{64}$ ]] || exit 2
 
-- uses: 1838904818/audit-repo@v1.10.2
+- uses: 1838904818/audit-repo@v1.10.3
   with:
     baseline: .audit/approved-audit.json
     baseline-sha256: ${{ vars.AUDIT_BASELINE_SHA256 }}
@@ -39,6 +41,8 @@ For an approved JSON baseline, add `baseline`, an independently managed `baselin
 ```
 
 Policy inputs accept only the exact strings `true` and `false`; enabling either gate without a non-empty baseline is rejected before the output directory or managed artifacts change. The digest covers exact raw bytes and is meaningful only when its expected value comes from maintainer-controlled settings or another channel independent of the baseline. A digest calculated from the same untrusted baseline in the job does not authenticate it. A match does not prove authorship, freshness, review status, safety, or comparability, so keep provenance verification and `require-comparable`. Newline-separated values are accepted by `include-paths`, `exclude-paths`, and `exclude-dirs`.
+
+v1.10.3 rejects duplicate JSON object keys at every nesting level in any snapshot input. A matching `baseline-sha256` only proves the ambiguous file's exact bytes; it cannot decide which duplicate value was intended and does not make the snapshot valid. In the composite Action, duplicate-key rejection with either an existing explicit `output-dir` or omitted `output-dir` occurs before managed output or `GITHUB_OUTPUT` changes: existing files remain byte-for-byte unchanged, no default temporary result is allocated, and public Action outputs remain empty. Regenerate an older ambiguous snapshot from a trusted source instead of choosing one duplicate value from the untrusted file.
 
 Each non-empty `exclude-dirs` line must be one directory name, not a path. Empty Action-input lines are ignored, but whitespace-only values, `/` or `\` path separators, `.` and `..`, and control characters are rejected. Matching remains case-insensitive. A leading hyphen is valid; the Action and CLI forward it as one token such as `--exclude-dir=--cache` so it cannot be parsed as another option.
 
@@ -146,6 +150,8 @@ v1.9.1 advances scan semantics to version 3 because Windows reparse-point traver
 v1.10.0 adds the optional digest pin. v1.10.1 adds shared fail-closed collection preflight and safer argument forwarding without changing snapshot schema 1 or scan semantics 3. Existing v1.9.1 and v1.10.0 baselines remain compatible when all other settings and logical scope match.
 
 v1.10.2 validates excluded directory names without changing snapshot schema 1 or scan semantics 3. Snapshots made with identical settings that v1.10.2 still accepts remain comparable; review and replace a newly rejected legacy exclusion before collecting its next comparison snapshot.
+
+v1.10.3 keeps snapshot schema 1 and scan semantics 3. Non-ambiguous snapshots with identical settings that v1.10.3 accepts remain compatible; any legacy snapshot containing a duplicate object key is now rejected at every level and must be regenerated from trusted source data before comparison.
 
 ## Compare a release branch with main
 

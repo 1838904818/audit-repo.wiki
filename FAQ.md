@@ -58,6 +58,8 @@ v1.10.1 also keeps schema 1 and scan semantics 3. Its changes affect preflight t
 
 v1.10.2 keeps schema 1 and scan semantics 3 while rejecting ambiguous legacy directory-exclusion values. Cross-version compatibility therefore applies only when both snapshots use identical settings that v1.10.2 still accepts. Review and replace a newly rejected legacy exclusion, then collect a new approved baseline and current snapshot with the same accepted setting.
 
+v1.10.3 also keeps schema 1 and scan semantics 3. Unambiguous snapshots remain compatible under those accepted settings-and-scope conditions. A snapshot containing duplicate object keys is invalid and must be regenerated from a reviewed, trusted source before comparison.
+
 ## What does `--require-comparable` do?
 
 It returns exit code `1` when a valid comparison has limitations and `summary.comparable` is false. Combine it with `--fail-on-attention` in CI; either gate can then return `1`. In the one-command runner and Action, enabling either gate requires a baseline; missing baseline is invalid configuration and returns `2` before managed outputs change. Exit code `2` otherwise means invalid input or an execution/output error.
@@ -66,21 +68,27 @@ It returns exit code `1` when a valid comparison has limitations and `summary.co
 
 No. It verifies that the baseline's exact raw bytes match an expected 64-hex SHA-256. That catches byte changes only when the expected digest comes independently from maintainer-controlled configuration or a separately verified artifact. A digest stored beside the baseline in the same untrusted pull-request checkout, or calculated from that baseline immediately before the check, adds no independent trust.
 
-A match does not prove authorship, freshness, review status, safety, or comparability. Keep provenance controls and `--require-comparable`. Formatting, byte-order marks, trailing newlines, and LF/CRLF conversion change the digest. Format errors, mismatch, unreadable input, and invalid snapshot JSON return `2` before the runner allocates or changes managed output.
+A match does not prove authorship, freshness, review status, safety, comparability, or unambiguous JSON semantics. Keep provenance controls and `--require-comparable`. Formatting, byte-order marks, trailing newlines, and LF/CRLF conversion change the digest. Format errors, mismatch, unreadable input, and invalid snapshot JSON return `2` before the runner allocates or changes managed output.
+
+## Why does v1.10.3 reject duplicate JSON object keys even when the digest matches?
+
+JSON consumers disagree on whether the first or last occurrence of a duplicate key wins, including duplicates nested inside arrays or other objects. A SHA-256 match proves only that the ambiguous bytes are unchanged; it cannot assign those bytes one safe meaning. v1.10.3 therefore requires unique object keys at every nesting level in standalone comparison inputs, runner baselines, and captured collector stdout.
+
+A duplicate-key runner baseline returns `2` during baseline preflight, before managed output is created or cleared, the Action allocates a default temporary result directory, or GitHub Action output is appended. Regenerate an old duplicate-key snapshot from a reviewed, trusted source instead of editing it into apparent validity.
 
 ## Why did `--fail-on-attention` return 1?
 
 The comparison completed successfully but found a change requiring review. Read the generated report. Exit code `2` instead indicates invalid input or an execution/output error.
 
-## Why did an invalid v1.10.1 or v1.10.2 run leave my previous reports unchanged?
+## Why did an invalid v1.10.1, v1.10.2, or baseline-preflight v1.10.3 run leave my previous reports unchanged?
 
-That is the fail-closed preflight contract introduced in v1.10.1. The runner and collector share validation for limits, large-file thresholds, path globs, scope IDs, scan-root availability, and Git-mode eligibility. v1.10.2 adds excluded directory names to the same preflight. If one of those checks fails, the runner returns `2` before creating or clearing managed output, allocating the Action's default temporary directory, or appending Action outputs. After preflight succeeds, stale managed files are cleared before collection; a later collector or write failure is therefore outside this preservation guarantee.
+That is the fail-closed preflight contract introduced in v1.10.1. The runner and collector share validation for limits, large-file thresholds, path globs, scope IDs, scan-root availability, and Git-mode eligibility. v1.10.2 adds excluded directory names to the same preflight, and v1.10.3 applies the same timing to an invalid or duplicate-key runner baseline. If one of those checks fails, the runner returns `2` before creating or clearing managed output, allocating the Action's default temporary directory, or appending Action outputs. After preflight succeeds, stale managed files are cleared before collection; a later collector-stdout parse or write failure is therefore outside this preservation guarantee.
 
 The runner captures the collector's JSON stdout, strictly parses those bytes, and writes the same bytes to `snapshot.json` after cleanup. A nonzero collector status becomes runner exit code `2`; exit code `1` remains reserved for requested policy gates.
 
 ## How do I pass a valid value that begins with `-`?
 
-Use a joined token such as `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`; a separate token may be parsed as another option. Quote globs to prevent shell expansion. For a positional repository path beginning with `-`, use `--` before the path. The joined forwarding and positional `--` boundary were introduced in v1.10.1 and remain in v1.10.2; the composite Action constructs these tokens safely.
+Use a joined token such as `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`; a separate token may be parsed as another option. Quote globs to prevent shell expansion. For a positional repository path beginning with `-`, use `--` before the path. The joined forwarding and positional `--` boundary were introduced in v1.10.1 and remain in v1.10.2 and v1.10.3; the composite Action constructs these tokens safely.
 
 ## Can I use the scripts without Codex?
 

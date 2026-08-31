@@ -58,7 +58,7 @@ Every mode applies the built-in directory exclusions listed below and skips file
 
 `--scope-id` is a 1-200-character logical name with non-whitespace content and no control characters. It is unset by default and does not change which files are scanned. Use the same project-qualified ID only when two different absolute checkout roots truly represent the same repository and logical scope. Do not reuse IDs across projects or packages. The legacy implicit value `repository` is treated as unset and cannot authorize a cross-root comparison.
 
-When a valid option value itself begins with `-`, join it to the option with `=` so the command-line parser cannot reinterpret it as another option. For example, use `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`. Quote glob tokens so the shell does not expand them. For a positional repository path beginning with `-`, terminate option parsing first, for example `python scripts/collect_repo_signals.py --format=json -- -repository`. v1.10.1 introduced joined `--option=value` forwarding in the runner and composite Action and placed the positional repository path after `--`; v1.10.2 retains that behavior.
+When a valid option value itself begins with `-`, join it to the option with `=` so the command-line parser cannot reinterpret it as another option. For example, use `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`. Quote glob tokens so the shell does not expand them. For a positional repository path beginning with `-`, terminate option parsing first, for example `python scripts/collect_repo_signals.py --format=json -- -repository`. v1.10.1 introduced joined `--option=value` forwarding in the runner and composite Action and placed the positional repository path after `--`; v1.10.2 and v1.10.3 retain that behavior.
 
 The collector reports:
 
@@ -113,7 +113,7 @@ python scripts/check_repo.py /path/to/repo \
   --require-comparable
 ```
 
-`--baseline-sha256` accepts exactly 64 hexadecimal characters, with uppercase or lowercase allowed and no prefix, surrounding whitespace, or checksum filename. It hashes the raw file bytes, so JSON formatting, byte-order marks, trailing newlines, and LF/CRLF conversion affect the value. The runner reads the baseline once and parses the same verified bytes as strict UTF-8 JSON. Obtain the expected digest independently from maintainer-controlled configuration or a separately verified artifact; calculating it from the same untrusted baseline immediately before the run adds no trust.
+`--baseline-sha256` accepts exactly 64 hexadecimal characters, with uppercase or lowercase allowed and no prefix, surrounding whitespace, or checksum filename. It hashes the raw file bytes, so JSON formatting, byte-order marks, trailing newlines, and LF/CRLF conversion affect the value. The runner reads the baseline once and parses the same verified bytes as strict UTF-8 JSON with unique object keys required at every nesting level. A matching digest pins the bytes but cannot remove duplicate-key ambiguity. Obtain the expected digest independently from maintainer-controlled configuration or a separately verified artifact; calculating it from the same untrusted baseline immediately before the run adds no trust.
 
 The runner preflights its four managed output paths before a run. It never recursively removes a directory occupying one of those paths and does not partially delete sibling artifacts when a collision exists. A malformed digest, digest mismatch, unreadable baseline, or invalid baseline returns `2` before an output directory is created, managed output is cleared, or Action output is appended. It rejects baseline or GitHub-output aliases and rejects output paths that traverse a symbolic link or Windows reparse point anywhere inside the scanned root or its entire containing Git worktree, including monorepo siblings.
 
@@ -121,9 +121,13 @@ v1.10.1 introduced shared collection-option and target validation in the runner 
 
 v1.10.2 extends that same side-effect-free preflight to excluded directory names. The collector also rejects an invalid name before overwriting its requested output file. Prior reports and Action state therefore survive these preflight rejections. This guarantee is intentionally limited to preflight: a later collector or output failure can occur after stale managed files have been cleared.
 
-After successful preflight and managed-output cleanup, the runner captures the collector's JSON stdout as bytes, validates those exact bytes as a supported strict UTF-8 snapshot, and writes the same bytes to `snapshot.json`. A nonzero collector status is normalized to runner exit code `2`, distinct from exit code `1` policy-gate results. Exit code `0` means requested gates passed, `1` means attention or comparability failed a requested gate, and `2` means invalid input or execution/output failure. The digest added in v1.10.0 remains optional; valid, unchanged baselines retain the same comparison semantics and results when it is omitted, and the baseline is still read and frozen before collection.
+v1.10.3 rejects duplicate JSON object keys at every nesting level. Standalone comparison inputs, runner baselines, and captured collector stdout all use the same strict parser. A duplicate-key runner baseline returns `2` before output creation or cleanup, default temporary-directory allocation, or GitHub Action output. A matching baseline digest does not bypass this validation.
+
+After successful preflight and managed-output cleanup, the runner captures the collector's JSON stdout as bytes, validates those exact bytes as a supported strict UTF-8 snapshot, and writes the same bytes to `snapshot.json`. Because collector stdout is parsed after cleanup, a duplicate-key or other invalid collector result is a later collector failure and is outside the prior-output preservation guarantee. A nonzero collector status is normalized to runner exit code `2`, distinct from exit code `1` policy-gate results. Exit code `0` means requested gates passed, `1` means attention or comparability failed a requested gate, and `2` means invalid input or execution/output failure. The digest added in v1.10.0 remains optional; valid, unchanged baselines retain the same comparison semantics and results when it is omitted, and the baseline is still read and frozen before collection.
 
 v1.10.2 keeps snapshot schema 1 and scan semantics 3. Cross-version comparison remains valid only when both snapshots record identical settings that v1.10.2 still accepts; review and replace any newly rejected legacy directory exclusion before collecting a new approved baseline and current snapshot with the same accepted setting.
+
+v1.10.3 also keeps snapshot schema 1 and scan semantics 3. Unambiguous snapshots remain compatible under those accepted settings-and-scope rules. Any stored snapshot containing duplicate object keys is invalid and must be regenerated from a reviewed, trusted source before comparison.
 
 ## Compare JSON snapshots
 
@@ -155,7 +159,7 @@ SARIF output maps high-confidence attention items to `warning` results and compa
 This maintainer command packages only runtime files and writes a matching SHA-256 file:
 
 ```bash
-python scripts/package_skill.py --version v1.2.3 --output-dir dist
+python scripts/package_skill.py --version v1.10.3 --output-dir dist
 ```
 
 The version must resemble `v1.2.3` or `1.2.3`. GitHub Releases verify exact tag/default-branch provenance before running repository code, then test Python 3.10 and 3.14 on Linux, Windows, and macOS before packaging. Publishing fails closed on an existing draft, accepts only the exact archive and checksum assets, downloads and compares both assets, and rechecks provenance. Regular CI additionally covers every Python minor version from 3.10 through 3.14.

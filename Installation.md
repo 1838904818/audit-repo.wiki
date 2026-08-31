@@ -45,12 +45,12 @@ git -C "$HOME/.agents/skills/audit-repo" pull --ff-only
 
 Download both `audit-repo-vX.Y.Z.zip` and `audit-repo-vX.Y.Z.zip.sha256` from [Releases](https://github.com/1838904818/audit-repo/releases). Verify before extracting.
 
-The current [v1.10.2 release](https://github.com/1838904818/audit-repo/releases/tag/v1.10.2) targets commit [`28991974`](https://github.com/1838904818/audit-repo/commit/28991974b0476adf90a5977411e69d6a16f57b33). Its `audit-repo-v1.10.2.zip` SHA-256 is `984b9bf87a6a79dea79b7bab10d5392cdd9d4502c4825fa8fa275f109e8ff04f`; compare this value with the downloaded checksum file as well as verifying the archive itself.
+The current [v1.10.3 release](https://github.com/1838904818/audit-repo/releases/tag/v1.10.3) targets commit [`f3daa883`](https://github.com/1838904818/audit-repo/commit/f3daa883afd8139304ca27bc2065ba89fbe8dd5f), and its annotated tag object is `52900c4518a12d86d3562d3d7eeaa55e3fe44727`. The `audit-repo-v1.10.3.zip` SHA-256 is `fb13a94df7ca8948134526cf527d6dcf08a2cdc7f52f3fdedb397ce71bb26d4e`; the `audit-repo-v1.10.3.zip.sha256` sidecar SHA-256 is `a9dd0ad8e91aebbf0eb1fce754179fbfbcded482e46aebd1284e2d13649fb1fd`. Verify the sidecar against its published digest, then use it to verify the archive.
 
 Linux:
 
 ```bash
-version=v1.10.2
+version=v1.10.3
 sha256sum --check "audit-repo-${version}.zip.sha256"
 mkdir -p "$HOME/.agents/skills"
 unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
@@ -59,7 +59,7 @@ unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
 macOS:
 
 ```bash
-version=v1.10.2
+version=v1.10.3
 shasum -a 256 --check "audit-repo-${version}.zip.sha256"
 mkdir -p "$HOME/.agents/skills"
 unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
@@ -68,7 +68,7 @@ unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
 Windows PowerShell:
 
 ```powershell
-$version = "v1.10.2"
+$version = "v1.10.3"
 $archive = "audit-repo-$version.zip"
 $checksum = "audit-repo-$version.zip.sha256"
 $expected = ((Get-Content $checksum -Raw).Trim() -split "\s+")[0]
