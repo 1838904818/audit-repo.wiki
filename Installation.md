@@ -45,12 +45,12 @@ git -C "$HOME/.agents/skills/audit-repo" pull --ff-only
 
 Download both `audit-repo-vX.Y.Z.zip` and `audit-repo-vX.Y.Z.zip.sha256` from [Releases](https://github.com/1838904818/audit-repo/releases). Verify before extracting.
 
-The current [v1.10.3 release](https://github.com/1838904818/audit-repo/releases/tag/v1.10.3) targets commit [`f3daa883`](https://github.com/1838904818/audit-repo/commit/f3daa883afd8139304ca27bc2065ba89fbe8dd5f), and its annotated tag object is `52900c4518a12d86d3562d3d7eeaa55e3fe44727`. The `audit-repo-v1.10.3.zip` SHA-256 is `fb13a94df7ca8948134526cf527d6dcf08a2cdc7f52f3fdedb397ce71bb26d4e`; the `audit-repo-v1.10.3.zip.sha256` sidecar SHA-256 is `a9dd0ad8e91aebbf0eb1fce754179fbfbcded482e46aebd1284e2d13649fb1fd`. Verify the sidecar against its published digest, then use it to verify the archive.
+The current [v1.10.4 release](https://github.com/1838904818/audit-repo/releases/tag/v1.10.4) targets commit [`9def92cc`](https://github.com/1838904818/audit-repo/commit/9def92cc6b88e0a5edd44ddbb01422a5bdce3962), and its annotated tag object is `56e67b0a40014edb8e03919e8f0ad82ad83bf375`. The `audit-repo-v1.10.4.zip` SHA-256 is `ba981e389d1293dc17501a98600809b3614603fb4a448035122f0bf745a4fc01`; the `audit-repo-v1.10.4.zip.sha256` sidecar SHA-256 is `afee2e2dea228bb63bf90696329645d254b84fbe2066848387b8c51f9e8336c5`. Verify the sidecar against its published digest, then use it to verify the archive before extracting.
 
 Linux:
 
 ```bash
-version=v1.10.3
+version=v1.10.4
 sha256sum --check "audit-repo-${version}.zip.sha256"
 mkdir -p "$HOME/.agents/skills"
 unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
@@ -59,7 +59,7 @@ unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
 macOS:
 
 ```bash
-version=v1.10.3
+version=v1.10.4
 shasum -a 256 --check "audit-repo-${version}.zip.sha256"
 mkdir -p "$HOME/.agents/skills"
 unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
@@ -68,7 +68,7 @@ unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
 Windows PowerShell:
 
 ```powershell
-$version = "v1.10.3"
+$version = "v1.10.4"
 $archive = "audit-repo-$version.zip"
 $checksum = "audit-repo-$version.zip.sha256"
 $expected = ((Get-Content $checksum -Raw).Trim() -split "\s+")[0]
@@ -82,6 +82,14 @@ Expand-Archive $archive -DestinationPath $skillRoot
 ```
 
 For an upgrade, extract into a temporary directory first, verify that it contains one top-level `audit-repo` directory, and replace the existing installation only after preserving any local changes.
+
+## GitHub Action pin
+
+Pin the released composite Action in production workflows:
+
+```yaml
+- uses: 1838904818/audit-repo@v1.10.4
+```
 
 ## Invoke the Skill
 

@@ -2,9 +2,9 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.10.3](https://github.com/1838904818/audit-repo/releases/tag/v1.10.3)**
+Current stable release: **[v1.10.4](https://github.com/1838904818/audit-repo/releases/tag/v1.10.4)**
 
-The release targets commit [`f3daa883`](https://github.com/1838904818/audit-repo/commit/f3daa883afd8139304ca27bc2065ba89fbe8dd5f), and its annotated tag object is `52900c4518a12d86d3562d3d7eeaa55e3fe44727`. The published `audit-repo-v1.10.3.zip` SHA-256 is `fb13a94df7ca8948134526cf527d6dcf08a2cdc7f52f3fdedb397ce71bb26d4e`; the `audit-repo-v1.10.3.zip.sha256` sidecar SHA-256 is `a9dd0ad8e91aebbf0eb1fce754179fbfbcded482e46aebd1284e2d13649fb1fd`.
+The release targets commit [`9def92cc`](https://github.com/1838904818/audit-repo/commit/9def92cc6b88e0a5edd44ddbb01422a5bdce3962), and its annotated tag object is `56e67b0a40014edb8e03919e8f0ad82ad83bf375`. The published `audit-repo-v1.10.4.zip` SHA-256 is `ba981e389d1293dc17501a98600809b3614603fb4a448035122f0bf745a4fc01`; the `audit-repo-v1.10.4.zip.sha256` sidecar SHA-256 is `afee2e2dea228bb63bf90696329645d254b84fbe2066848387b8c51f9e8336c5`.
 
 ## Start here
 
@@ -32,7 +32,15 @@ The release targets commit [`f3daa883`](https://github.com/1838904818/audit-repo
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
 
-## What's new in v1.10.3
+## What's new in v1.10.4
+
+- External comparison snapshots and runner baselines must resolve to regular files no larger than 64 MiB. A symbolic link remains valid when its opened target is an in-limit regular file; directories, pipes, devices, and larger files are rejected.
+- Each accepted external file is opened once, checked with `fstat`, and read through that file descriptor with a hard limit of 64 MiB plus one detection byte, so initial-size races and later growth cannot produce an unbounded read.
+- The runner uses the same captured baseline bytes for the optional SHA-256 check and strict JSON parsing. Oversized, non-regular, unreadable, digest-mismatching, or invalid baselines fail before managed output creation or cleanup, default temporary-result allocation, or GitHub Action output.
+- Untrusted snapshot, scan-root, and managed-output path context in diagnostics is ASCII-escaped onto one line and limited to 500 characters, preventing hostile filenames from injecting CI log lines or workflow commands.
+- Snapshot schema 1 and scan semantics 3 are unchanged. Previously valid, unambiguous regular-file snapshots up to 64 MiB remain compatible under the existing settings-and-scope rules.
+
+## v1.10.3 history
 
 - Snapshot JSON now requires unique object keys at every nesting level. A duplicate key is rejected instead of inheriting a parser-dependent first-value or last-value interpretation.
 - Standalone comparison inputs, one-command runner baselines, and captured collector stdout use the same strict parser. A matching baseline SHA-256 pins the ambiguous bytes but cannot make their JSON meaning unambiguous.

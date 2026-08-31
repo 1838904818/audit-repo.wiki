@@ -1,5 +1,7 @@
 # FAQ
 
+The current release is [v1.10.4](https://github.com/1838904818/audit-repo/releases/tag/v1.10.4), published from main commit [`9def92cc6b88e0a5edd44ddbb01422a5bdce3962`](https://github.com/1838904818/audit-repo/commit/9def92cc6b88e0a5edd44ddbb01422a5bdce3962). The release ZIP SHA-256 is `ba981e389d1293dc17501a98600809b3614603fb4a448035122f0bf745a4fc01`.
+
 ## Does audit-repo modify my repository?
 
 The Skill is read-only by default. The standalone collector and comparer write only to a path you explicitly pass with `--output`; otherwise they print to standard output. The one-command runner always writes its managed artifacts under `--output-dir`, which defaults to `audit-repo-results` relative to the process working directory, so set an output directory outside the scan root when running it directly. The composite Action instead chooses a unique directory under `RUNNER_TEMP` when its `output-dir` input is omitted. Codex implements fixes only when you ask for them.
@@ -9,6 +11,12 @@ The Skill is read-only by default. The standalone collector and comparer write o
 Sensitive-looking filenames such as `.env`, private keys, and credential files are detected without reading their contents. Their paths may appear in the report so you can verify them safely. Never paste secret values into an issue or audit report.
 
 Ordinary text files up to 1 MB may be read to count comment-style work markers. If a custom sensitive filename is not recognized, exclude its containing directory and report the pattern privately so detection can improve.
+
+## How large can an external snapshot or baseline be?
+
+v1.10.4 accepts only regular files no larger than 64 MiB. Directories, devices, pipes, and other special files are rejected, as are regular files larger than the limit. A symbolic link remains valid only when the target opened through that link is an in-limit regular file.
+
+The reader opens each input once, checks that opened target, and reads at most 64 MiB plus one byte through the same file descriptor. This bounds memory use and detects growth past the limit without reopening a potentially replaced path. Snapshot, scan-root, and managed-output path context in errors is escaped onto one ASCII-only line and limited to 500 characters, so hostile path text cannot forge additional CI log lines or workflow commands.
 
 ## Is this a vulnerability scanner?
 
@@ -60,6 +68,8 @@ v1.10.2 keeps schema 1 and scan semantics 3 while rejecting ambiguous legacy dir
 
 v1.10.3 also keeps schema 1 and scan semantics 3. Unambiguous snapshots remain compatible under those accepted settings-and-scope conditions. A snapshot containing duplicate object keys is invalid and must be regenerated from a reviewed, trusted source before comparison.
 
+v1.10.4 keeps schema 1 and scan semantics 3 while bounding external snapshot and baseline reads. Previously accepted regular, unambiguous snapshots no larger than 64 MiB remain compatible under the same accepted settings-and-scope conditions. Larger files and directories, devices, pipes, or other non-regular stored inputs must be replaced before comparison.
+
 ## What does `--require-comparable` do?
 
 It returns exit code `1` when a valid comparison has limitations and `summary.comparable` is false. Combine it with `--fail-on-attention` in CI; either gate can then return `1`. In the one-command runner and Action, enabling either gate requires a baseline; missing baseline is invalid configuration and returns `2` before managed outputs change. Exit code `2` otherwise means invalid input or an execution/output error.
@@ -68,7 +78,7 @@ It returns exit code `1` when a valid comparison has limitations and `summary.co
 
 No. It verifies that the baseline's exact raw bytes match an expected 64-hex SHA-256. That catches byte changes only when the expected digest comes independently from maintainer-controlled configuration or a separately verified artifact. A digest stored beside the baseline in the same untrusted pull-request checkout, or calculated from that baseline immediately before the check, adds no independent trust.
 
-A match does not prove authorship, freshness, review status, safety, comparability, or unambiguous JSON semantics. Keep provenance controls and `--require-comparable`. Formatting, byte-order marks, trailing newlines, and LF/CRLF conversion change the digest. Format errors, mismatch, unreadable input, and invalid snapshot JSON return `2` before the runner allocates or changes managed output.
+A match does not prove authorship, freshness, review status, safety, comparability, or unambiguous JSON semantics. Keep provenance controls and `--require-comparable`. Formatting, byte-order marks, trailing newlines, and LF/CRLF conversion change the digest. In v1.10.4, the runner opens the baseline once, reads at most 64 MiB plus one byte, and computes the optional digest and strictly parses the same accepted bytes. Format errors and mismatched, unreadable, oversized, non-regular, or invalid snapshot inputs return `2` before managed output creation or cleanup, default Action temporary-directory allocation, or GitHub Action output.
 
 ## Why does v1.10.3 reject duplicate JSON object keys even when the digest matches?
 
@@ -80,15 +90,15 @@ A duplicate-key runner baseline returns `2` during baseline preflight, before ma
 
 The comparison completed successfully but found a change requiring review. Read the generated report. Exit code `2` instead indicates invalid input or an execution/output error.
 
-## Why did an invalid v1.10.1, v1.10.2, or baseline-preflight v1.10.3 run leave my previous reports unchanged?
+## Why did an invalid v1.10.1 through v1.10.4 preflight leave my previous reports unchanged?
 
-That is the fail-closed preflight contract introduced in v1.10.1. The runner and collector share validation for limits, large-file thresholds, path globs, scope IDs, scan-root availability, and Git-mode eligibility. v1.10.2 adds excluded directory names to the same preflight, and v1.10.3 applies the same timing to an invalid or duplicate-key runner baseline. If one of those checks fails, the runner returns `2` before creating or clearing managed output, allocating the Action's default temporary directory, or appending Action outputs. After preflight succeeds, stale managed files are cleared before collection; a later collector-stdout parse or write failure is therefore outside this preservation guarantee.
+That is the fail-closed preflight contract introduced in v1.10.1. The runner and collector share validation for limits, large-file thresholds, path globs, scope IDs, scan-root availability, and Git-mode eligibility. v1.10.2 adds excluded directory names, v1.10.3 applies the same timing to invalid or duplicate-key runner baselines, and v1.10.4 also rejects oversized or non-regular baselines there. If one of those checks fails, the runner returns `2` before creating or clearing managed output, allocating the Action's default temporary directory, or appending Action outputs. After preflight succeeds, stale managed files are cleared before collection; a later collector-stdout parse or write failure is therefore outside this preservation guarantee.
 
 The runner captures the collector's JSON stdout, strictly parses those bytes, and writes the same bytes to `snapshot.json` after cleanup. A nonzero collector status becomes runner exit code `2`; exit code `1` remains reserved for requested policy gates.
 
 ## How do I pass a valid value that begins with `-`?
 
-Use a joined token such as `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`; a separate token may be parsed as another option. Quote globs to prevent shell expansion. For a positional repository path beginning with `-`, use `--` before the path. The joined forwarding and positional `--` boundary were introduced in v1.10.1 and remain in v1.10.2 and v1.10.3; the composite Action constructs these tokens safely.
+Use a joined token such as `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`; a separate token may be parsed as another option. Quote globs to prevent shell expansion. For a positional repository path beginning with `-`, use `--` before the path. The joined forwarding and positional `--` boundary were introduced in v1.10.1 and remain in v1.10.4; the composite Action constructs these tokens safely.
 
 ## Can I use the scripts without Codex?
 
