@@ -2,7 +2,7 @@
 
 Snapshots make repository hygiene changes reviewable instead of relying on memory. They are most useful before and after a migration, release-hardening pass, dependency refresh, or major refactor.
 
-The current release is [v1.10.6](https://github.com/1838904818/audit-repo/releases/tag/v1.10.6), published from main commit [`dae4d0619361cc95d86b9a15d30a759c6ab0de25`](https://github.com/1838904818/audit-repo/commit/dae4d0619361cc95d86b9a15d30a759c6ab0de25). The release ZIP SHA-256 is `3acbaae011d2e83af87c8c5dc61e0e0e7db82a4555e2276c48079862189b0482`.
+The current release is [v1.10.7](https://github.com/1838904818/audit-repo/releases/tag/v1.10.7), published from main commit [`479d552d17be6ef2c897819647440d643053ef44`](https://github.com/1838904818/audit-repo/commit/479d552d17be6ef2c897819647440d643053ef44). The release ZIP SHA-256 is `321c835d668f043cf1740c71dc5d523ac8dea9629ddadba60212c47027918779`, and the checksum sidecar SHA-256 is `c25ccdd356793a1ea93d2da5f0fa9f3bf9af17bf70bcd61fae25dadeac83bfc8`. v1.10.7 is the first immutable audit-repo Release and includes a GitHub-signed build-provenance attestation.
 
 ## Create comparable snapshots
 
@@ -137,6 +137,8 @@ v1.10.4 limits external snapshots and runner baselines to regular files no large
 v1.10.5 normalizes LF- and CRLF-separated Action multiline inputs and strengthens the workflow-reference pin contract without changing snapshot schema 1 or scan semantics 3. These CI and forwarding changes do not alter valid snapshot signals; snapshots remain compatible when their recorded collection settings and logical scopes match and both inputs satisfy the existing v1.10.4 acceptance boundary.
 
 v1.10.6 hardens the workflow-reference contract against YAML anchors, aliases, or tags that could obscure a dependency key, without changing snapshot schema 1 or scan semantics 3. This repository-contract change does not alter collection or comparison output; snapshots remain compatible under the same recorded-settings, logical-scope, and input-acceptance conditions as v1.10.5.
+
+v1.10.7 rejects flow-style explicit mapping keys that resolve to `uses`, makes the GitHub Release immutable, and adds a GitHub-signed build-provenance attestation without changing snapshot schema 1 or scan semantics 3. These workflow and release-supply-chain changes do not alter collection or comparison output; snapshots remain compatible under the same recorded-settings, logical-scope, and input-acceptance conditions as v1.10.6.
 
 Two legacy snapshots that both lack semantics metadata remain mutually comparable under legacy rules. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the newer scope fields are absent. The former implicit scope value `repository` provides no cross-root equivalence. Generic JSON objects, unsupported versions, malformed structures, duplicate object keys at any depth, duplicate large-file or sensitive-file paths, excessive count values, and non-finite JSON numbers are rejected with exit code `2`.
 

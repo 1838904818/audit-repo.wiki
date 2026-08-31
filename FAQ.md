@@ -1,6 +1,6 @@
 # FAQ
 
-The current release is [v1.10.6](https://github.com/1838904818/audit-repo/releases/tag/v1.10.6), published from main commit [`dae4d0619361cc95d86b9a15d30a759c6ab0de25`](https://github.com/1838904818/audit-repo/commit/dae4d0619361cc95d86b9a15d30a759c6ab0de25). The release ZIP SHA-256 is `3acbaae011d2e83af87c8c5dc61e0e0e7db82a4555e2276c48079862189b0482`.
+The current release is [v1.10.7](https://github.com/1838904818/audit-repo/releases/tag/v1.10.7), published from main commit [`479d552d17be6ef2c897819647440d643053ef44`](https://github.com/1838904818/audit-repo/commit/479d552d17be6ef2c897819647440d643053ef44). The release ZIP SHA-256 is `321c835d668f043cf1740c71dc5d523ac8dea9629ddadba60212c47027918779`, and the checksum sidecar SHA-256 is `c25ccdd356793a1ea93d2da5f0fa9f3bf9af17bf70bcd61fae25dadeac83bfc8`. v1.10.7 is the first immutable audit-repo Release and includes a GitHub-signed build-provenance attestation.
 
 ## Does audit-repo modify my repository?
 
@@ -74,6 +74,8 @@ v1.10.5 also keeps schema 1 and scan semantics 3. Its Action multiline-input nor
 
 v1.10.6 keeps schema 1 and scan semantics 3 while hardening the workflow-reference contract against YAML key indirection. It does not change valid snapshot signals, so snapshots remain compatible under the same accepted settings-and-scope conditions.
 
+v1.10.7 also keeps schema 1 and scan semantics 3. Its flow explicit-key contract fix, immutable Release, and signed build-provenance attestation do not change valid snapshot signals, so snapshots remain compatible under the same accepted settings-and-scope conditions.
+
 ## What does `--require-comparable` do?
 
 It returns exit code `1` when a valid comparison has limitations and `summary.comparable` is false. Combine it with `--fail-on-attention` in CI; either gate can then return `1`. In the one-command runner and Action, enabling either gate requires a baseline; missing baseline is invalid configuration and returns `2` before managed outputs change. Exit code `2` otherwise means invalid input or an execution/output error.
@@ -94,7 +96,7 @@ A duplicate-key runner baseline returns `2` during baseline preflight, before ma
 
 The comparison completed successfully but found a change requiring review. Read the generated report. Exit code `2` instead indicates invalid input or an execution/output error.
 
-## Why did an invalid v1.10.1 through v1.10.6 preflight leave my previous reports unchanged?
+## Why did an invalid v1.10.1 through v1.10.7 preflight leave my previous reports unchanged?
 
 That is the fail-closed preflight contract introduced in v1.10.1. The runner and collector share validation for limits, large-file thresholds, path globs, scope IDs, scan-root availability, and Git-mode eligibility. v1.10.2 adds excluded directory names, v1.10.3 applies the same timing to invalid or duplicate-key runner baselines, and v1.10.4 also rejects oversized or non-regular baselines there. If one of those checks fails, the runner returns `2` before creating or clearing managed output, allocating the Action's default temporary directory, or appending Action outputs. After preflight succeeds, stale managed files are cleared before collection; a later collector-stdout parse or write failure is therefore outside this preservation guarantee.
 
@@ -102,7 +104,7 @@ The runner captures the collector's JSON stdout, strictly parses those bytes, an
 
 ## How do I pass a valid value that begins with `-`?
 
-Use a joined token such as `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`; a separate token may be parsed as another option. Quote globs to prevent shell expansion. For a positional repository path beginning with `-`, use `--` before the path. The joined forwarding and positional `--` boundary were introduced in v1.10.1 and remain in v1.10.6; the composite Action constructs these tokens safely.
+Use a joined token such as `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`; a separate token may be parsed as another option. Quote globs to prevent shell expansion. For a positional repository path beginning with `-`, use `--` before the path. The joined forwarding and positional `--` boundary were introduced in v1.10.1 and remain in v1.10.7; the composite Action constructs these tokens safely.
 
 ## Do Action multiline inputs accept Windows line endings?
 
@@ -117,6 +119,8 @@ The repository contract checks shorthand and named Action steps, job-level reusa
 The contract deliberately rejects flow-style, quoted, escaped, explicit, or non-canonically indented `uses` mapping keys. Those alternate YAML spellings could otherwise bypass a simple supply-chain pin check. It ignores text inside script block scalars such as `run: |`, because `uses:` there is command or test data rather than a workflow dependency.
 
 v1.10.6 also fails closed when an anchor, alias, or YAML tag could make a dependency mapping key resolve to `uses` while hiding that literal key from a text-only pin check. This restriction targets dependency keys, not ordinary YAML reuse: whole-job anchors and aliases, environment-value anchors and aliases, matrix-value anchors and aliases, and anchored or tagged script block scalars remain accepted.
+
+v1.10.7 extends that fail-closed boundary to explicit mapping keys inside flow mappings, including `{ ? uses: ... }`, compact `{? uses: ...}`, and `? uses` after another flow entry. These forms can parse to the same dependency key as ordinary `uses:` and therefore cannot bypass the full-commit-SHA requirement.
 
 ## Can I use the scripts without Codex?
 

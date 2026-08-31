@@ -45,12 +45,12 @@ git -C "$HOME/.agents/skills/audit-repo" pull --ff-only
 
 Download both `audit-repo-vX.Y.Z.zip` and `audit-repo-vX.Y.Z.zip.sha256` from [Releases](https://github.com/1838904818/audit-repo/releases). Verify before extracting.
 
-The current [v1.10.6 release](https://github.com/1838904818/audit-repo/releases/tag/v1.10.6) targets commit [`dae4d061`](https://github.com/1838904818/audit-repo/commit/dae4d0619361cc95d86b9a15d30a759c6ab0de25), and its annotated tag object is `bbad286a38466e9db36e733867384a8ee4759eee`. The `audit-repo-v1.10.6.zip` SHA-256 is `3acbaae011d2e83af87c8c5dc61e0e0e7db82a4555e2276c48079862189b0482`; the `audit-repo-v1.10.6.zip.sha256` sidecar SHA-256 is `db6ba8cae4468855c4ae8183cf5759ad036c4cb23309b5388bb069e6ac0e7b8b`. Verify the sidecar against its published digest, then use it to verify the archive before extracting.
+The current [v1.10.7 release](https://github.com/1838904818/audit-repo/releases/tag/v1.10.7) targets commit [`479d552d`](https://github.com/1838904818/audit-repo/commit/479d552d17be6ef2c897819647440d643053ef44), and its annotated tag object is `1cf374e27e6bb79e68804bd7be12e9464740b37d`. The `audit-repo-v1.10.7.zip` SHA-256 is `321c835d668f043cf1740c71dc5d523ac8dea9629ddadba60212c47027918779`; the `audit-repo-v1.10.7.zip.sha256` sidecar SHA-256 is `c25ccdd356793a1ea93d2da5f0fa9f3bf9af17bf70bcd61fae25dadeac83bfc8`. This is the first audit-repo Release published with `immutable=true` and a GitHub-generated signed release attestation. Verify the sidecar against its published digest, then use it to verify the archive before extracting.
 
 Linux:
 
 ```bash
-version=v1.10.6
+version=v1.10.7
 sha256sum --check "audit-repo-${version}.zip.sha256"
 mkdir -p "$HOME/.agents/skills"
 unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
@@ -59,7 +59,7 @@ unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
 macOS:
 
 ```bash
-version=v1.10.6
+version=v1.10.7
 shasum -a 256 --check "audit-repo-${version}.zip.sha256"
 mkdir -p "$HOME/.agents/skills"
 unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
@@ -68,7 +68,7 @@ unzip "audit-repo-${version}.zip" -d "$HOME/.agents/skills"
 Windows PowerShell:
 
 ```powershell
-$version = "v1.10.6"
+$version = "v1.10.7"
 $archive = "audit-repo-$version.zip"
 $checksum = "audit-repo-$version.zip.sha256"
 $expected = ((Get-Content $checksum -Raw).Trim() -split "\s+")[0]
@@ -88,7 +88,7 @@ For an upgrade, extract into a temporary directory first, verify that it contain
 Pin the released composite Action in production workflows:
 
 ```yaml
-- uses: 1838904818/audit-repo@v1.10.6
+- uses: 1838904818/audit-repo@v1.10.7
 ```
 
 ## Invoke the Skill

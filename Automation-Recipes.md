@@ -2,14 +2,14 @@
 
 These recipes assume a verified, version-pinned `audit-repo` checkout is available. Avoid downloading an unpinned branch during a trusted CI job.
 
-The current release is [v1.10.6](https://github.com/1838904818/audit-repo/releases/tag/v1.10.6), published from main commit [`dae4d0619361cc95d86b9a15d30a759c6ab0de25`](https://github.com/1838904818/audit-repo/commit/dae4d0619361cc95d86b9a15d30a759c6ab0de25). The v1.10.6 ZIP SHA-256 is `3acbaae011d2e83af87c8c5dc61e0e0e7db82a4555e2276c48079862189b0482`; verify the downloaded archive before extraction.
+The current release is [v1.10.7](https://github.com/1838904818/audit-repo/releases/tag/v1.10.7), published from main commit [`479d552d17be6ef2c897819647440d643053ef44`](https://github.com/1838904818/audit-repo/commit/479d552d17be6ef2c897819647440d643053ef44). The ZIP SHA-256 is `321c835d668f043cf1740c71dc5d523ac8dea9629ddadba60212c47027918779`; the checksum sidecar SHA-256 is `c25ccdd356793a1ea93d2da5f0fa9f3bf9af17bf70bcd61fae25dadeac83bfc8`. Verify the downloaded archive before extraction.
 
 ## Use the GitHub Action
 
 The shortest GitHub Actions setup uses the repository's composite Action. Pin the released version:
 
 ```yaml
-- uses: 1838904818/audit-repo@v1.10.6
+- uses: 1838904818/audit-repo@v1.10.7
   id: audit
   with:
     scan-mode: tracked
@@ -28,7 +28,7 @@ For an approved JSON baseline, add `baseline`, an independently managed `baselin
   run: |
     [[ "$EXPECTED_BASELINE_SHA256" =~ ^[0-9A-Fa-f]{64}$ ]] || exit 2
 
-- uses: 1838904818/audit-repo@v1.10.6
+- uses: 1838904818/audit-repo@v1.10.7
   with:
     baseline: .audit/approved-audit.json
     baseline-sha256: ${{ vars.AUDIT_BASELINE_SHA256 }}
@@ -45,6 +45,8 @@ Policy inputs accept only the exact strings `true` and `false`; enabling either 
 The v1.10.5 repository contract checks every workflow `uses:` entry, including named external steps and reusable workflows. External references must be unquoted canonical values pinned to a complete 40-character hexadecimal commit SHA. Non-canonical indentation, flow-style mappings, quoted mapping keys, and explicit mapping-key syntax fail closed. Text such as `uses:` inside a YAML block scalar is excluded from this policy surface so a script or description does not create a false action reference.
 
 GitHub officially supports YAML anchors and aliases in Actions workflows. v1.10.6 therefore fails closed when anchors, aliases, or tags could disguise a dependency-bearing `uses` mapping key. Safe anchors used for whole-job mappings or ordinary `env` and matrix values remain accepted. Block-scalar script or description bodies are still excluded from the dependency surface even when the scalar header carries an anchor or tag, so their text is not mistaken for a workflow dependency.
+
+v1.10.7 also rejects explicit mapping-key syntax inside flow collections, including `{ ? uses: owner/project@main }`, because a YAML parser can turn it into a real dependency key. It is the first repository Release protected by GitHub release immutability: the tag and assets cannot be changed after publication, and `gh release verify v1.10.7` validates GitHub's signed attestation for the tag object and both asset digests.
 
 v1.10.3 rejects duplicate JSON object keys at every nesting level in any snapshot input. A matching `baseline-sha256` only proves the ambiguous file's exact bytes; it cannot decide which duplicate value was intended and does not make the snapshot valid. In the composite Action, duplicate-key rejection with either an existing explicit `output-dir` or omitted `output-dir` occurs before managed output or `GITHUB_OUTPUT` changes: existing files remain byte-for-byte unchanged, no default temporary result is allocated, and public Action outputs remain empty. Regenerate an older ambiguous snapshot from a trusted source instead of choosing one duplicate value from the untrusted file.
 
@@ -166,6 +168,8 @@ v1.10.4 also keeps snapshot schema 1 and scan semantics 3. Previously accepted, 
 v1.10.5 keeps snapshot schema 1 and scan semantics 3. LF/CRLF Action-input normalization and the stricter workflow `uses:` pin contract do not change snapshot comparability.
 
 v1.10.6 keeps snapshot schema 1 and scan semantics 3. Its anchor, alias, and tag hardening changes only the repository workflow-pin contract; v1.10.5 LF/CRLF Action-input behavior remains supported, and valid snapshot comparability is unchanged.
+
+v1.10.7 keeps snapshot schema 1 and scan semantics 3. Flow explicit-key rejection and immutable Release verification affect repository supply-chain controls only; valid snapshot comparability remains unchanged.
 
 ## Compare a release branch with main
 

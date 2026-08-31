@@ -58,7 +58,7 @@ Every mode applies the built-in directory exclusions listed below and skips file
 
 `--scope-id` is a 1-200-character logical name with non-whitespace content and no control characters. It is unset by default and does not change which files are scanned. Use the same project-qualified ID only when two different absolute checkout roots truly represent the same repository and logical scope. Do not reuse IDs across projects or packages. The legacy implicit value `repository` is treated as unset and cannot authorize a cross-root comparison.
 
-When a valid option value itself begins with `-`, join it to the option with `=` so the command-line parser cannot reinterpret it as another option. For example, use `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`. Quote glob tokens so the shell does not expand them. For a positional repository path beginning with `-`, terminate option parsing first, for example `python scripts/collect_repo_signals.py --format=json -- -repository`. v1.10.1 introduced joined `--option=value` forwarding in the runner and composite Action and placed the positional repository path after `--`; v1.10.2 through v1.10.6 retain that behavior.
+When a valid option value itself begins with `-`, join it to the option with `=` so the command-line parser cannot reinterpret it as another option. For example, use `--scope-id=-release`, `'--include-path=-generated/*'`, or `--exclude-dir=--cache`. Quote glob tokens so the shell does not expand them. For a positional repository path beginning with `-`, terminate option parsing first, for example `python scripts/collect_repo_signals.py --format=json -- -repository`. v1.10.1 introduced joined `--option=value` forwarding in the runner and composite Action and placed the positional repository path after `--`; v1.10.2 through v1.10.7 retain that behavior.
 
 The composite Action's `include-paths`, `exclude-paths`, and `exclude-dirs` inputs accept either LF- or CRLF-separated values. The Action removes exactly one terminal CR from each line before forwarding joined arguments. It does not strip embedded CR or other control characters; the shared collection preflight still rejects those values before output side effects.
 
@@ -139,6 +139,8 @@ v1.10.5 keeps snapshot schema 1 and scan semantics 3. LF/CRLF Action input norma
 
 v1.10.6 also keeps snapshot schema 1 and scan semantics 3. Its YAML anchor, alias, and tag hardening changes repository contract validation rather than collection signals, so existing snapshots remain compatible when their recorded settings and logical scopes match.
 
+v1.10.7 keeps snapshot schema 1 and scan semantics 3. Its additional fail-closed handling for a flow-style explicit mapping key that resolves to `uses`, together with immutable Release enforcement, changes repository and release contracts rather than collected signals; snapshot compatibility remains governed by matching recorded settings and logical scopes.
+
 ## Compare JSON snapshots
 
 ```bash
@@ -169,7 +171,7 @@ SARIF output maps high-confidence attention items to `warning` results and compa
 This maintainer command packages only runtime files and writes a matching SHA-256 file:
 
 ```bash
-python scripts/package_skill.py --version v1.10.6 --output-dir dist
+python scripts/package_skill.py --version v1.10.7 --output-dir dist
 ```
 
 The version must resemble `v1.2.3` or `1.2.3`. GitHub Releases verify exact tag/default-branch provenance before running repository code, then test Python 3.10 and 3.14 on Linux, Windows, and macOS before packaging. Publishing fails closed on an existing draft, accepts only the exact archive and checksum assets, downloads and compares both assets, and rechecks provenance. Regular CI additionally covers every Python minor version from 3.10 through 3.14.
