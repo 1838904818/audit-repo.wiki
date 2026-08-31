@@ -2,9 +2,9 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.10.4](https://github.com/1838904818/audit-repo/releases/tag/v1.10.4)**
+Current stable release: **[v1.10.5](https://github.com/1838904818/audit-repo/releases/tag/v1.10.5)**
 
-The release targets commit [`9def92cc`](https://github.com/1838904818/audit-repo/commit/9def92cc6b88e0a5edd44ddbb01422a5bdce3962), and its annotated tag object is `56e67b0a40014edb8e03919e8f0ad82ad83bf375`. The published `audit-repo-v1.10.4.zip` SHA-256 is `ba981e389d1293dc17501a98600809b3614603fb4a448035122f0bf745a4fc01`; the `audit-repo-v1.10.4.zip.sha256` sidecar SHA-256 is `afee2e2dea228bb63bf90696329645d254b84fbe2066848387b8c51f9e8336c5`.
+The release targets commit [`08fbde85`](https://github.com/1838904818/audit-repo/commit/08fbde85f25bb469d0fa10cce7e4719eca13cb19), and its annotated tag object is `ee0eb38e08d06d77daa1ff62174dcee3824a2d7e`. The published `audit-repo-v1.10.5.zip` SHA-256 is `4ad9faf75df5f49d4913d6ff1f6fbe6f860e2903cdf92cb6cfde07a637f6f06c`; the `audit-repo-v1.10.5.zip.sha256` sidecar SHA-256 is `469d36aea68c8d017271dacbf8e6d54f08f2e8b2446471550e159e4d0eee847b`.
 
 ## Start here
 
@@ -32,7 +32,15 @@ The release targets commit [`9def92cc`](https://github.com/1838904818/audit-repo
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
 
-## What's new in v1.10.4
+## What's new in v1.10.5
+
+- The composite Action now accepts either LF or CRLF separators for `include-paths`, `exclude-paths`, and `exclude-dirs`. It removes exactly one terminal CR from each input line; embedded CR and other control characters remain invalid under the shared collector validation.
+- Cross-platform Action E2E proves that real CRLF values reach the Action, normalize to exact control-free snapshot arrays, and succeed. A separate embedded-CR case fails before creating output or publishing Action outputs.
+- The repository contract now inspects named Action steps, job-level reusable-workflow calls, and other external `uses` references, requiring a full 40-character commit SHA.
+- The contract fails closed on noncanonical indentation and flow, quoted, escaped, or explicit `uses` keys while avoiding false positives from block-scalar bodies and ordinary quoted scalar text.
+- Snapshot schema 1 and scan semantics 3 are unchanged; the input-separator and repository-contract hardening do not alter valid collected signals or comparison semantics.
+
+## v1.10.4 history
 
 - External comparison snapshots and runner baselines must resolve to regular files no larger than 64 MiB. A symbolic link remains valid when its opened target is an in-limit regular file; directories, pipes, devices, and larger files are rejected.
 - Each accepted external file is opened once, checked with `fstat`, and read through that file descriptor with a hard limit of 64 MiB plus one detection byte, so initial-size races and later growth cannot produce an unbounded read.
