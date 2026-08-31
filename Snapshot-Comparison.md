@@ -2,7 +2,7 @@
 
 Snapshots make repository hygiene changes reviewable instead of relying on memory. They are most useful before and after a migration, release-hardening pass, dependency refresh, or major refactor.
 
-The current release is [v1.10.5](https://github.com/1838904818/audit-repo/releases/tag/v1.10.5), published from main commit [`08fbde85f25bb469d0fa10cce7e4719eca13cb19`](https://github.com/1838904818/audit-repo/commit/08fbde85f25bb469d0fa10cce7e4719eca13cb19). The release ZIP SHA-256 is `4ad9faf75df5f49d4913d6ff1f6fbe6f860e2903cdf92cb6cfde07a637f6f06c`.
+The current release is [v1.10.6](https://github.com/1838904818/audit-repo/releases/tag/v1.10.6), published from main commit [`dae4d0619361cc95d86b9a15d30a759c6ab0de25`](https://github.com/1838904818/audit-repo/commit/dae4d0619361cc95d86b9a15d30a759c6ab0de25). The release ZIP SHA-256 is `3acbaae011d2e83af87c8c5dc61e0e0e7db82a4555e2276c48079862189b0482`.
 
 ## Create comparable snapshots
 
@@ -135,6 +135,8 @@ v1.10.3 rejects duplicate JSON object keys at every nesting level without changi
 v1.10.4 limits external snapshots and runner baselines to regular files no larger than 64 MiB without changing snapshot schema 1 or scan semantics 3. Previously accepted regular, unambiguous snapshots within that bound remain compatible under the existing accepted settings-and-scope rules. Larger files and directories, devices, pipes, or other non-regular stored inputs must be replaced before comparison.
 
 v1.10.5 normalizes LF- and CRLF-separated Action multiline inputs and strengthens the workflow-reference pin contract without changing snapshot schema 1 or scan semantics 3. These CI and forwarding changes do not alter valid snapshot signals; snapshots remain compatible when their recorded collection settings and logical scopes match and both inputs satisfy the existing v1.10.4 acceptance boundary.
+
+v1.10.6 hardens the workflow-reference contract against YAML anchors, aliases, or tags that could obscure a dependency key, without changing snapshot schema 1 or scan semantics 3. This repository-contract change does not alter collection or comparison output; snapshots remain compatible under the same recorded-settings, logical-scope, and input-acceptance conditions as v1.10.5.
 
 Two legacy snapshots that both lack semantics metadata remain mutually comparable under legacy rules. The comparer accepts a missing schema version on a structurally valid legacy collector snapshot and infers historical defaults (`filesystem`, no path globs, no scope ID) when the newer scope fields are absent. The former implicit scope value `repository` provides no cross-root equivalence. Generic JSON objects, unsupported versions, malformed structures, duplicate object keys at any depth, duplicate large-file or sensitive-file paths, excessive count values, and non-finite JSON numbers are rejected with exit code `2`.
 

@@ -2,9 +2,9 @@
 
 `audit-repo` is a read-only-by-default Codex Skill for turning reproducible repository signals into an evidence-backed, prioritized health audit. It also includes standard-library-only Python tools for collecting inventory and comparing snapshots over time.
 
-Current stable release: **[v1.10.5](https://github.com/1838904818/audit-repo/releases/tag/v1.10.5)**
+Current stable release: **[v1.10.6](https://github.com/1838904818/audit-repo/releases/tag/v1.10.6)**
 
-The release targets commit [`08fbde85`](https://github.com/1838904818/audit-repo/commit/08fbde85f25bb469d0fa10cce7e4719eca13cb19), and its annotated tag object is `ee0eb38e08d06d77daa1ff62174dcee3824a2d7e`. The published `audit-repo-v1.10.5.zip` SHA-256 is `4ad9faf75df5f49d4913d6ff1f6fbe6f860e2903cdf92cb6cfde07a637f6f06c`; the `audit-repo-v1.10.5.zip.sha256` sidecar SHA-256 is `469d36aea68c8d017271dacbf8e6d54f08f2e8b2446471550e159e4d0eee847b`.
+The release targets commit [`dae4d061`](https://github.com/1838904818/audit-repo/commit/dae4d0619361cc95d86b9a15d30a759c6ab0de25), and its annotated tag object is `bbad286a38466e9db36e733867384a8ee4759eee`. The published `audit-repo-v1.10.6.zip` SHA-256 is `3acbaae011d2e83af87c8c5dc61e0e0e7db82a4555e2276c48079862189b0482`; the `audit-repo-v1.10.6.zip.sha256` sidecar SHA-256 is `db6ba8cae4468855c4ae8183cf5759ad036c4cb23309b5388bb069e6ac0e7b8b`.
 
 ## Start here
 
@@ -32,7 +32,15 @@ The release targets commit [`08fbde85`](https://github.com/1838904818/audit-repo
 - Prioritizes verified findings from P0 through P3 and recommends concrete actions.
 - Compares JSON snapshots and highlights high-confidence changes that deserve review.
 
-## What's new in v1.10.5
+## What's new in v1.10.6
+
+- Workflow YAML remains free to use standard anchors, aliases, and tags for ordinary values. Safe whole-job, environment, and matrix value anchors remain supported.
+- The repository pin contract now rejects dependency mapping keys obscured by anchors, aliases, tags, quoted keys, or combined node properties instead of allowing them to bypass canonical `uses:` inspection.
+- Anchored or tagged block-scalar values remain supported, and `uses:` text inside their script or description bodies stays outside the dependency-key policy surface. Ordinary quoted scalar text is also not misclassified as a dependency key.
+- Eight adversarial mutation fixtures exercise anchor, alias, tag, quoted-key, and combined-key confusion while preserving the supported value-anchor and scalar cases.
+- Snapshot schema 1 and scan semantics 3 are unchanged. Existing snapshots remain comparable when their recorded settings and logical scopes match.
+
+## v1.10.5 history
 
 - The composite Action now accepts either LF or CRLF separators for `include-paths`, `exclude-paths`, and `exclude-dirs`. It removes exactly one terminal CR from each input line; embedded CR and other control characters remain invalid under the shared collector validation.
 - Cross-platform Action E2E proves that real CRLF values reach the Action, normalize to exact control-free snapshot arrays, and succeed. A separate embedded-CR case fails before creating output or publishing Action outputs.
